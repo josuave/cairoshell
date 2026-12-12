@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
+using CairoDesktop.Common.Helpers;
 using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -292,8 +293,9 @@ namespace CairoDesktop.Common
 
                 if (fileNames != null && _fileWorker != null)
                 {
-                    _fileWorker.PerformOperation(isDropMove ? FileOperation.Move : FileOperation.Copy, 
-                        fileNames, 
+                    RecycleBinHelper.PerformOperation(_fileWorker,
+                        isDropMove ? FileOperation.Move : FileOperation.Copy,
+                        fileNames,
                         File.IsFolder ? File.Path : Path.GetDirectoryName(File.Path));
 
                     e.Handled = true;
