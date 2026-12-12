@@ -1,0 +1,188 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <!-- Gruvbox: palette from the Omarchy theme "gruvbox" (https://github.com/basecamp/omarchy, MIT) -->
+
+    <!-- Theme configuration resources -->
+    <system:Boolean x:Key="EnableDarkMode">True</system:Boolean>
+    <system:Boolean x:Key="EnableInvertSystemNotifyIcons">False</system:Boolean>
+
+    <!-- Menu resources -->
+    <SolidColorBrush Color="#F2282828" x:Key="MenuBarBackground" />
+    <SolidColorBrush Color="#FF504945" x:Key="MenuBarBorder" />
+    <SolidColorBrush Color="#F51E1E1E" x:Key="MenuBackgroundGradient" />
+    <SolidColorBrush Color="#597DAEA3" x:Key="MenuItemHoverGradient" />
+    <SolidColorBrush Color="#807DAEA3" x:Key="MenuHeaderPressedGradient" />
+    <SolidColorBrush Color="#1FD4BE98" x:Key="MenuHeaderHoverBackground" />
+    <SolidColorBrush Color="#FF7DAEA3" x:Key="MenuTopBorderBrush" />
+    <SolidColorBrush Color="#FF504945" x:Key="MenuBorderBrush" />
+    <SolidColorBrush Color="#FFD4BE98" x:Key="MenuHeaderForeground" />
+    <SolidColorBrush Color="#FFD4BE98" x:Key="MenuItemForeground" />
+    <SolidColorBrush Color="#FF7C6F64" x:Key="ProgramsMenuCategoryForeground" />
+    <SolidColorBrush Color="#99504945" x:Key="ProgramsMenuCategoryHoverBackground" />
+    <SolidColorBrush Color="#FF504945" x:Key="MenuSeparator" />
+    <SolidColorBrush Color="#FFD4BE98" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FF7C6F64" x:Key="NoItemsForeground" />
+    <RadialGradientBrush x:Key="NotifyBalloonBackground" Center="0.5,1" GradientOrigin="0.5,1">
+        <GradientStop Color="#91E1875C" Offset="0.0" />
+        <GradientStop Color="#00E1875C" Offset="1.0" />
+    </RadialGradientBrush>
+    <Thickness x:Key="MenuBarBorderThickness" Bottom="1" />
+
+    <!-- Search resources -->
+    <SolidColorBrush Color="#FF1E1E1E" x:Key="SearchTitleBackground" />
+    <SolidColorBrush Color="#FFD4BE98" x:Key="SearchTitleText" />
+    <SolidColorBrush Color="#FFD4BE98" x:Key="SearchResultText" />
+    <SolidColorBrush Color="#FF7C6F64" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FF282828" x:Key="SearchResultBackground0" />
+    <SolidColorBrush Color="#FF3C3836" x:Key="SearchResultBackground1" />
+    <SolidColorBrush Color="#FF504945" x:Key="SearchResultHover" />
+
+    <!-- Folder view resources -->
+    <SolidColorBrush Color="#337DAEA3" x:Key="DesktopHoverBackground" />
+    <SolidColorBrush Color="#667DAEA3" x:Key="DesktopHoverTopBorder" />
+    <SolidColorBrush Color="#337DAEA3" x:Key="DesktopHoverBottomBorder" />
+    <SolidColorBrush Color="#557DAEA3" x:Key="DesktopPressedBackground" />
+    <SolidColorBrush Color="#887DAEA3" x:Key="DesktopPressedTopBorder" />
+    <SolidColorBrush Color="#557DAEA3" x:Key="DesktopPressedBottomBorder" />
+
+    <!-- Desktop toolbar resources -->
+    <SolidColorBrush Color="#FF504945" x:Key="DesktopNavToolbarBorder" />
+    <SolidColorBrush Color="#E6282828" x:Key="DesktopNavToolbarBackground" />
+
+    <!-- Taskbar resources -->
+    <SolidColorBrush Color="#F2282828" x:Key="TaskbarBottomBackground" />
+    <SolidColorBrush Color="#FF504945" x:Key="TaskbarBottomBorder" />
+    <SolidColorBrush Color="#F2282828" x:Key="TaskbarTopBackground" />
+    <SolidColorBrush Color="#FF504945" x:Key="TaskbarTopBorder" />
+    <SolidColorBrush Color="#771E1E1E" x:Key="TaskGroupBorder" />
+    <SolidColorBrush Color="#FFD4BE98" x:Key="TaskbarItemForeground" />
+    <Color x:Key="TaskbarItemInactiveBackground0">#14D4BE98</Color>
+    <Color x:Key="TaskbarItemInactiveBackground1">#14D4BE98</Color>
+    <Color x:Key="TaskbarItemInactiveBackground2">#14D4BE98</Color>
+    <Color x:Key="TaskbarItemInactiveBorder0">#30D4BE98</Color>
+    <Color x:Key="TaskbarItemInactiveBorder1">#30D4BE98</Color>
+    <Color x:Key="TaskbarItemFlashingBackground0">#60E1875C</Color>
+    <Color x:Key="TaskbarItemFlashingBackground1">#80E1875C</Color>
+    <Color x:Key="TaskbarItemFlashingBackground2">#A0E1875C</Color>
+    <Color x:Key="TaskbarItemFlashingBorder0">#AFE1875C</Color>
+    <Color x:Key="TaskbarItemFlashingBorder1">#FFE1875C</Color>
+    <LinearGradientBrush x:Key="TaskbarItemInactiveBackgroundGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource TaskbarItemInactiveBackground0}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TaskbarItemInactiveBackground1}" Offset="0.35" />
+        <GradientStop Color="{StaticResource TaskbarItemInactiveBackground2}" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TaskbarItemInactiveBorderGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource TaskbarItemInactiveBorder0}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TaskbarItemInactiveBorder1}" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TaskbarItemFlashingBackgroundGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource TaskbarItemFlashingBackground0}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TaskbarItemFlashingBackground1}" Offset="0.35" />
+        <GradientStop Color="{StaticResource TaskbarItemFlashingBackground2}" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TaskbarItemFlashingBorderGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource TaskbarItemFlashingBorder0}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TaskbarItemFlashingBorder1}" Offset="1.0" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="#407DAEA3" x:Key="TaskbarItemInactiveHoverBackground" />
+    <SolidColorBrush Color="#AA7DAEA3" x:Key="TaskbarItemInactiveHoverBorder" />
+    <SolidColorBrush Color="#667DAEA3" x:Key="TaskbarItemInactivePressedBackground" />
+    <SolidColorBrush Color="#4D7DAEA3" x:Key="TaskbarItemActiveBackground" />
+    <SolidColorBrush Color="#FF7DAEA3" x:Key="TaskbarItemActiveBorder" />
+    <SolidColorBrush Color="#667DAEA3" x:Key="TaskbarItemActiveHoverBackground" />
+    <SolidColorBrush Color="#807DAEA3" x:Key="TaskbarItemActivePressedBackground" />
+    <SolidColorBrush Color="#CFE1875C" x:Key="TaskbarItemFlashingDisabledBackground" />
+    <SolidColorBrush Color="#B0E1875C" x:Key="TaskbarItemFlashingHoverBackground" />
+    <SolidColorBrush Color="#CFE1875C" x:Key="TaskbarItemFlashingPressedBackground" />
+    <SolidColorBrush Color="#99A9B665" x:Key="TaskbarProgressBarFill" />
+    <SolidColorBrush Color="#22D4BE98" x:Key="TaskThumbHoverBackground" />
+    <SolidColorBrush Color="#AAD4BE98" x:Key="TaskThumbCloseButtonForeground" />
+    <SolidColorBrush Color="#22D4BE98" x:Key="TaskThumbCloseButtonHoverBackground" />
+    <SolidColorBrush Color="#AAEA6962" x:Key="TaskThumbCloseButtonPressedBackground" />
+    <Storyboard x:Key="TaskbarFlashOn">
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Panel.Background).(GradientBrush.GradientStops)[0].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemFlashingBackground0}" />
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemInactiveBackground0}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Panel.Background).(GradientBrush.GradientStops)[1].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemFlashingBackground1}" />
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemInactiveBackground1}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Panel.Background).(GradientBrush.GradientStops)[2].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemFlashingBackground2}" />
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemInactiveBackground2}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Border.BorderBrush).(GradientBrush.GradientStops)[0].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemFlashingBorder0}" />
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemInactiveBorder0}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Border.BorderBrush).(GradientBrush.GradientStops)[1].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemFlashingBorder1}" />
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemInactiveBorder1}" />
+        </ColorAnimationUsingKeyFrames>
+    </Storyboard>
+    <Storyboard x:Key="TaskbarFlashOff">
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Panel.Background).(GradientBrush.GradientStops)[0].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemFlashingBackground0}" />
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemInactiveBackground0}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Panel.Background).(GradientBrush.GradientStops)[1].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemFlashingBackground1}" />
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemInactiveBackground1}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Panel.Background).(GradientBrush.GradientStops)[2].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemFlashingBackground2}" />
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemInactiveBackground2}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Border.BorderBrush).(GradientBrush.GradientStops)[0].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemFlashingBorder0}" />
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemInactiveBorder0}" />
+        </ColorAnimationUsingKeyFrames>
+        <ColorAnimationUsingKeyFrames BeginTime="00:00:00"
+                                      Storyboard.TargetName="Border"
+                                      Storyboard.TargetProperty="(Border.BorderBrush).(GradientBrush.GradientStops)[1].(GradientStop.Color)"
+                                      AccelerationRatio="0.2"
+                                      DecelerationRatio="0.2">
+            <SplineColorKeyFrame KeyTime="00:00:00" Value="{StaticResource TaskbarItemFlashingBorder1}" />
+            <SplineColorKeyFrame KeyTime="00:00:00.5000000" Value="{StaticResource TaskbarItemInactiveBorder1}" />
+        </ColorAnimationUsingKeyFrames>
+    </Storyboard>
+</ResourceDictionary>
