@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Functional core: pure decision logic only.
+    Rule: no WPF, no ManagedShell, no P/Invoke, no file or registry IO.
+    Enforced by Tests/Cairo.Core.Tests/ArchitectureTests.cs.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+  </PropertyGroup>
+
+</Project>

@@ -1,9 +1,11 @@
-﻿using CairoDesktop.Application.Interfaces;
+﻿using Cairo.Core.FullScreen;
+using CairoDesktop.Application.Interfaces;
 using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using ManagedShell.Interop;
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace CairoDesktop.Infrastructure.ObjectModel
@@ -72,43 +74,34 @@ namespace CairoDesktop.Infrastructure.ObjectModel
 
         protected override void OnFullScreenEnter(FullScreenApp app)
         {
-            if (IsMaximizedWindow(app))
+            // Shell: gather Win32 facts. Decision: FullScreenRules (Cairo.Core). See #925.
+            var others = new List<WindowFacts<FullScreenApp>>();
+            foreach (FullScreenApp other in _fullScreenHelper.FullScreenApps)
             {
-                // A maximized window can look full-screen when no app bar reserves space (e.g. auto-hide),
-                // because its client area then fills the whole monitor. See #925.
-                // Defer to another genuine full-screen app on this screen, if there is one.
-                app = null;
-                foreach (FullScreenApp other in _fullScreenHelper.FullScreenApps)
-                {
-                    if ((other.screen.DeviceName == Screen.DeviceName || other.screen.IsVirtualScreen) && !IsMaximizedWindow(other))
-                    {
-                        app = other;
-                        break;
-                    }
-                }
-
-                if (app == null)
-                {
-                    ShellLogger.Debug($"CairoAppBarWindow: {Name} on {Screen.DeviceName} ignoring maximized window mistaken as full-screen");
-                    return;
-                }
+                others.Add(GetFacts(other));
             }
 
-            base.OnFullScreenEnter(app);
+            var chosen = FullScreenRules.PickFullScreenApp(GetFacts(app), others, Screen.DeviceName);
+            if (chosen == null)
+            {
+                ShellLogger.Debug($"CairoAppBarWindow: {Name} on {Screen.DeviceName} ignoring maximized window mistaken as full-screen");
+                return;
+            }
+
+            base.OnFullScreenEnter(chosen.App);
         }
 
-        private static bool IsMaximizedWindow(FullScreenApp app)
+        private static WindowFacts<FullScreenApp> GetFacts(FullScreenApp app)
         {
-            if (!IsZoomed(app.hWnd) || !NativeMethods.GetWindowRect(app.hWnd, out NativeMethods.Rect rect))
+            Bounds? outer = null;
+            if (NativeMethods.GetWindowRect(app.hWnd, out NativeMethods.Rect rect))
             {
-                return false;
+                outer = new Bounds(rect.Left, rect.Top, rect.Right, rect.Bottom);
             }
 
-            // A maximized window's frame extends past the monitor edges, so its outer rect only
-            // matches the screen bounds exactly when it is truly full-screen (frameless).
-            var bounds = app.screen.Bounds;
-            return !(rect.Left == bounds.Left && rect.Top == bounds.Top &&
-                     rect.Right == bounds.Right && rect.Bottom == bounds.Bottom);
+            var b = app.screen.Bounds;
+            return new WindowFacts<FullScreenApp>(app, IsZoomed(app.hWnd), outer,
+                new Bounds(b.Left, b.Top, b.Right, b.Bottom), app.screen.DeviceName, app.screen.IsVirtualScreen);
         }
 
         [DllImport("user32.dll")]
