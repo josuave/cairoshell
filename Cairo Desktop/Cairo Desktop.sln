@@ -38,6 +38,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CairoDesktop.MenuBar", "Cai
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CairoDesktop.DynamicDesktop", "CairoDesktop.DynamicDesktop\CairoDesktop.DynamicDesktop.csproj", "{398C71CE-8E39-430C-93D8-F28B67424E3D}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CairoDesktop.VirusTotal", "CairoDesktop.VirusTotal\CairoDesktop.VirusTotal.csproj", "{DE8767B5-C1F1-446B-9385-3121F9A67745}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -192,6 +194,18 @@ Global
 		{398C71CE-8E39-430C-93D8-F28B67424E3D}.Release|x64.Build.0 = Release|x64
 		{398C71CE-8E39-430C-93D8-F28B67424E3D}.Release|x86.ActiveCfg = Release|Any CPU
 		{398C71CE-8E39-430C-93D8-F28B67424E3D}.Release|x86.Build.0 = Release|Any CPU
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Debug|ARM64.Build.0 = Debug|ARM64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Debug|x64.ActiveCfg = Debug|x64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Debug|x64.Build.0 = Debug|x64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Debug|x86.Build.0 = Debug|Any CPU
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Release|ARM64.ActiveCfg = Release|ARM64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Release|ARM64.Build.0 = Release|ARM64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Release|x64.ActiveCfg = Release|x64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Release|x64.Build.0 = Release|x64
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Release|x86.ActiveCfg = Release|Any CPU
+		{DE8767B5-C1F1-446B-9385-3121F9A67745}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -210,6 +224,7 @@ Global
 		{3EDEF3BB-4CC6-4F8D-A594-7B5BF667B24D} = {26E388A8-20C6-46E2-964B-2DF4BB42AD60}
 		{DCA40DE6-E599-45C4-9849-15FC9B3F5F6C} = {26E388A8-20C6-46E2-964B-2DF4BB42AD60}
 		{398C71CE-8E39-430C-93D8-F28B67424E3D} = {26E388A8-20C6-46E2-964B-2DF4BB42AD60}
+		{DE8767B5-C1F1-446B-9385-3121F9A67745} = {26E388A8-20C6-46E2-964B-2DF4BB42AD60}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7566EAA4-435C-4795-BB55-54BA364D0419}

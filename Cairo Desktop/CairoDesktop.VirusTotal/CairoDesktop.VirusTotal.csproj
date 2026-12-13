@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
+  <!--
+    VirusTotal extension for Cairo Desktop.
+    This project builds a standalone extension assembly that Cairo discovers at startup via MEF
+    from either "<Cairo install folder>\Extensions" or "%LocalAppData%\Cairo Desktop\Extensions".
+    It is intentionally not referenced by the Cairo Desktop executable.
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net480;net6.0-windows;net10.0-windows</TargetFrameworks>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <LangVersion>12</LangVersion>
+    <!-- Cairo already ships every dependency; only our own assembly belongs in the Extensions folder. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CairoDesktop.Application\CairoDesktop.Application.csproj" Private="false" />
+    <ProjectReference Include="..\CairoDesktop.Common\CairoDesktop.Common.csproj" Private="false" />
+    <ProjectReference Include="..\CairoDesktop.Infrastructure\CairoDesktop.Infrastructure.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net480'">
+    <PackageReference Include="System.ComponentModel.Composition" Version="8.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net480'">
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <!-- Don't copy Cairo's own assemblies (pulled in transitively) next to the extension. -->
+  <Target Name="ExcludeHostAssembliesFromOutput" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
+    </ItemGroup>
+  </Target>
+
+</Project>
