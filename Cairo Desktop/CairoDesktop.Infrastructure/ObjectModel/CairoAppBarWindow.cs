@@ -1,8 +1,10 @@
 ﻿using CairoDesktop.Application.Interfaces;
 using ManagedShell;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Logging;
 using ManagedShell.Interop;
 using System;
+using System.Runtime.InteropServices;
 
 namespace CairoDesktop.Infrastructure.ObjectModel
 {
@@ -67,6 +69,51 @@ namespace CairoDesktop.Infrastructure.ObjectModel
 
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
+
+        protected override void OnFullScreenEnter(FullScreenApp app)
+        {
+            if (IsMaximizedWindow(app))
+            {
+                // A maximized window can look full-screen when no app bar reserves space (e.g. auto-hide),
+                // because its client area then fills the whole monitor. See #925.
+                // Defer to another genuine full-screen app on this screen, if there is one.
+                app = null;
+                foreach (FullScreenApp other in _fullScreenHelper.FullScreenApps)
+                {
+                    if ((other.screen.DeviceName == Screen.DeviceName || other.screen.IsVirtualScreen) && !IsMaximizedWindow(other))
+                    {
+                        app = other;
+                        break;
+                    }
+                }
+
+                if (app == null)
+                {
+                    ShellLogger.Debug($"CairoAppBarWindow: {Name} on {Screen.DeviceName} ignoring maximized window mistaken as full-screen");
+                    return;
+                }
+            }
+
+            base.OnFullScreenEnter(app);
+        }
+
+        private static bool IsMaximizedWindow(FullScreenApp app)
+        {
+            if (!IsZoomed(app.hWnd) || !NativeMethods.GetWindowRect(app.hWnd, out NativeMethods.Rect rect))
+            {
+                return false;
+            }
+
+            // A maximized window's frame extends past the monitor edges, so its outer rect only
+            // matches the screen bounds exactly when it is truly full-screen (frameless).
+            var bounds = app.screen.Bounds;
+            return !(rect.Left == bounds.Left && rect.Top == bounds.Top &&
+                     rect.Right == bounds.Right && rect.Bottom == bounds.Bottom);
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsZoomed(IntPtr hWnd);
 
         protected static AppBarMode SettingToAppBarMode(int setting)
         {
