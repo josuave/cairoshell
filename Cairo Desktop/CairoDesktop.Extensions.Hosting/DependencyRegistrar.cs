@@ -1,9 +1,9 @@
 ﻿using CairoDesktop.Application.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CairoDesktop.Infrastructure.DependencyInjection
+namespace CairoDesktop.Extensions.Hosting
 {
-    public class DependencyRegistrar : IDependencyRegistrar
+    internal sealed class DependencyRegistrar : IDependencyRegistrar
     {
         private readonly IServiceCollection _serviceCollection;
 

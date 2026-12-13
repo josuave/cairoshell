@@ -1,5 +1,6 @@
 ﻿using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common.Logging.Other;
+using CairoDesktop.Extensions.Hosting;
 using CairoDesktop.Infrastructure.ObjectModel;
 using CairoDesktop.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
@@ -24,19 +25,26 @@ namespace CairoDesktop.Infrastructure.DependencyInjection
             return services;
         }
 
-        public static IServiceCollection AddDependencyLoadingServices(this IServiceCollection services, IConfiguration configuration, string path, string pattern = null)
+        /// <summary>
+        /// Loads extensions from the folders in <c>Extensions:Paths</c> configuration.
+        /// </summary>
+        public static IServiceCollection AddExtensionHostingServices(this IServiceCollection services, IConfiguration configuration)
         {
-            services.LoadDependencies(path, pattern);
+            services.AddCairoExtensions(configuration, new ShellLoggerAdapter(nameof(ExtensionLoader)));
 
             return services;
         }
 
+        [Obsolete("Use AddExtensionHostingServices with Extensions:Paths configuration.")]
+        public static IServiceCollection AddDependencyLoadingServices(this IServiceCollection services, IConfiguration configuration, string path, string pattern = null)
+        {
+            return services.AddDependencyLoadingServices(configuration, new[] { path }, pattern);
+        }
+
+        [Obsolete("Use AddExtensionHostingServices with Extensions:Paths configuration.")]
         public static IServiceCollection AddDependencyLoadingServices(this IServiceCollection services, IConfiguration configuration, string[] paths, string pattern = null)
         {
-            foreach (string path in paths)
-            {
-                services.AddDependencyLoadingServices(configuration, path, pattern);
-            }
+            services.LoadExtensions(paths, pattern, new ShellLoggerAdapter(nameof(ExtensionLoader)));
 
             return services;
         }

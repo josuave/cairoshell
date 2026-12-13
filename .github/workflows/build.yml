@@ -73,3 +73,15 @@ jobs:
       with:
         name: "Installer ${{ matrix.installer }}"
         path: "Installer\\*.exe"
+
+  test:
+    runs-on: windows-2022
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Run extension hosting tests
+      run: dotnet test "Cairo Desktop\\Tests\\CairoDesktop.Extensions.Hosting.Tests"
