@@ -4,7 +4,10 @@ using CairoDesktop.Common.Logging;
 using CairoDesktop.Common;
 using CairoDesktop.Infrastructure.DependencyInjection;
 using CairoDesktop.Infrastructure.Options;
+using CairoDesktop.MenuBar;
 using CairoDesktop.MenuBarExtensions;
+using CairoDesktop.Taskbar;
+using CairoDesktop.DynamicDesktop;
 using CairoDesktop.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,14 +17,6 @@ using System;
 using System.IO;
 using CairoDesktop.Commands;
 using CairoDesktop.Infrastructure.ObjectModel;
-using CairoDesktop.DynamicDesktop.Commands;
-using CairoDesktop.DynamicDesktop.Services;
-using CairoDesktop.MenuBar.Services;
-using CairoDesktop.Taskbar.Services;
-using CairoDesktop.AppGrabber.Commands;
-using CairoDesktop.MenuBar.Commands;
-using CairoDesktop.MenuBarExtensions.Commands;
-using CairoDesktop.MenuBarExtensions.Services;
 
 namespace CairoDesktop
 {
@@ -61,25 +56,25 @@ namespace CairoDesktop
                     services.AddSingleton<CairoApplication>();
                     services.AddSingleton<ICairoApplication>(provider => provider.GetRequiredService<CairoApplication>());
 
-                    services.AddSingleton<IAppGrabber, AppGrabberService>();
-
                     services.AddSingleton<ISettingsUIService, SettingsUIService>();
 
-                    services.AddHostedService<MenuBarHotKeyService>();
-                    services.AddHostedService<MenuExtraHotKeyService>();
                     services.AddHostedService<ShellHotKeyService>();
 
                     services.AddSingleton<IThemeService, CairoApplicationThemeService>();
-
-                    services.AddSingleton<IDesktopManager, DesktopManager>();
-                    services.AddSingleton<IWindowService, MenuBarWindowService>();
-                    services.AddSingleton<IWindowService, TaskbarWindowService>();
 
 #if ENABLEFIRSTRUN
                     services.AddHostedService<FirstRunService>();
 #endif
 
                     services.AddInfrastructureServices(context.Configuration);
+
+                    // Feature modules. Each module owns its own registrations.
+                    // Order matters for IWindowService (menu bar before taskbar).
+                    services.AddAppGrabberModule();
+                    services.AddDynamicDesktopModule();
+                    services.AddMenuBarModule();
+                    services.AddTaskbarModule();
+                    services.AddMenuBarExtensionsModule();
 
                     var extensionPaths = new[]
                     {
@@ -89,9 +84,6 @@ namespace CairoDesktop
 
                     services.AddDependencyLoadingServices(context.Configuration, extensionPaths); // TODO: this should not be a property of CairoApplication... Possible solution, use Configuration?
 
-                    // Inbox extensions below
-                    services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
-
                     // Inbox commands below
                     services.AddSingleton<ICairoCommand, AboutCairoCommand>();
                     services.AddSingleton<ICairoCommand, CheckForUpdatesCommand>();
@@ -99,7 +91,6 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, HibernateCommand>();
                     services.AddSingleton<ICairoCommand, LockCommand>();
                     services.AddSingleton<ICairoCommand, LogOffCommand>();
-                    services.AddSingleton<ICairoCommand, OpenAppGrabberCommand>();
                     services.AddSingleton<ICairoCommand, OpenCairoSettingsCommand>();
                     services.AddSingleton<ICairoCommand, OpenControlPanelCommand>();
                     services.AddSingleton<ICairoCommand, OpenWindowsSettingsCommand>();
@@ -109,7 +100,6 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, ShutDownCommand>();
                     services.AddSingleton<ICairoCommand, SleepCommand>();
                     services.AddSingleton<ICairoCommand, StartTaskManagerCommand>();
-                    services.AddSingleton<ICairoCommand, ToggleDesktopOverlayCommand>();
                     services.AddSingleton<ICairoCommand, OpenLocationCommand>();
                     services.AddSingleton<ICairoCommand, OpenLocationInWindowCommand>();
                     services.AddSingleton<ICairoCommand, AddStackCommand>();
@@ -122,12 +112,6 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, OpenPersonalizeControlPanelCommand>();
                     services.AddSingleton<ICairoCommand, OpenProgramsControlPanelCommand>();
                     services.AddSingleton<ICairoCommand, TaskViewCommand>();
-                    services.AddSingleton<ICairoCommand, AddToProgramsCommand>();
-                    services.AddSingleton<ICairoCommand, AddToQuickLaunchCommand>();
-                    services.AddSingleton<ICairoCommand, ToggleCairoMenuCommand>();
-                    services.AddSingleton<ICairoCommand, ToggleProgramsMenuCommand>();
-                    services.AddSingleton<ICairoCommand, ToggleCalendarCommand>();
-                    services.AddSingleton<ICairoCommand, ToggleSearchCommand>();
                 })
                 .ConfigureLogging((context, logging) =>
                 {

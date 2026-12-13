@@ -9,6 +9,22 @@ on:
     - master
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Test pure core
+      run: dotnet test "Cairo Desktop/Tests/Cairo.Core.Tests"
+
   build:
     strategy:
       matrix:
