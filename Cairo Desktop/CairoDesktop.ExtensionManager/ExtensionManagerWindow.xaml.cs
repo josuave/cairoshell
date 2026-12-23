@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 
 namespace CairoDesktop.ExtensionManager
@@ -29,13 +30,30 @@ namespace CairoDesktop.ExtensionManager
         private readonly ILogger<ExtensionManagerWindow> _logger;
         private readonly ExtensionUpdateService _updateService;
 
+        private IInputElement _focusedElement;
+
         /// <summary>
         /// False while an operation is in progress
         /// </summary>
         public bool IsIdle
         {
             get => (bool)GetValue(IsIdleProperty);
-            private set => SetValue(IsIdlePropertyKey, value);
+            private set
+            {
+                // Disabling the focused button clears its focus, so restore it once the button is enabled again
+                if (!value && IsIdle)
+                {
+                    _focusedElement = FocusManager.GetFocusedElement(this);
+                }
+
+                SetValue(IsIdlePropertyKey, value);
+
+                if (value)
+                {
+                    _focusedElement?.Focus();
+                    _focusedElement = null;
+                }
+            }
         }
 
         public ExtensionManagerWindow(ICairoApplication cairoApplication, ICommandService commandService, ExtensionInstaller installer,

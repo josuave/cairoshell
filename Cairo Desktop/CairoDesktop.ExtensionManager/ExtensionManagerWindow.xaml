@@ -116,9 +116,21 @@
                               Focusable="False">
                     <ItemsControl x:Name="ExtensionList"
                                   Focusable="False"
-                                  Margin="0,0,8,0"
                                   AutomationProperties.Name="{x:Static l10n:DisplayString.sExtensionManager}"
-                                  ItemTemplate="{StaticResource ExtensionTemplate}" />
+                                  ItemTemplate="{StaticResource ExtensionTemplate}">
+                        <ItemsControl.Style>
+                            <Style TargetType="{x:Type ItemsControl}">
+                                <Style.Triggers>
+                                    <!-- Keep the buttons away from the scroll bar -->
+                                    <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                 Value="Visible">
+                                        <Setter Property="Margin"
+                                                Value="0,0,8,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
+                    </ItemsControl>
                 </ScrollViewer>
                 <TextBlock x:Name="NoExtensionsText"
                            Text="{x:Static l10n:DisplayString.sExtensionManager_NoExtensions}"
