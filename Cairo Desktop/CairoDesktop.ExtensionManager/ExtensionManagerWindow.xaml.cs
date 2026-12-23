@@ -41,18 +41,13 @@ namespace CairoDesktop.ExtensionManager
             private set
             {
                 // Disabling the focused button clears its focus, so restore it once the button is enabled again
-                if (!value && IsIdle)
+                if (!value && _focusedElement == null)
                 {
                     _focusedElement = FocusManager.GetFocusedElement(this);
                 }
 
                 SetValue(IsIdlePropertyKey, value);
-
-                if (value)
-                {
-                    _focusedElement?.Focus();
-                    _focusedElement = null;
-                }
+                RestoreFocus();
             }
         }
 
@@ -185,6 +180,18 @@ namespace CairoDesktop.ExtensionManager
             });
         }
 
+        private void RestoreFocus()
+        {
+            // Taking focus from another of Cairo's windows would close its open menus, so wait until this one is activated
+            bool isFocusElsewhere = Keyboard.FocusedElement is DependencyObject element && GetWindow(element) is Window window && window != this;
+
+            if (IsIdle && IsActive && !isFocusElsewhere)
+            {
+                _focusedElement?.Focus();
+                _focusedElement = null;
+            }
+        }
+
         /// <summary>
         /// Runs an operation, preventing others from being started until it finishes, and displays any error
         /// </summary>
@@ -288,6 +295,12 @@ namespace CairoDesktop.ExtensionManager
         #endregion
 
         #region Event handlers
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            RestoreFocus();
+        }
+
         private void Window_SourceInitialized(object sender, EventArgs e)
         {
             NativeMethods.SetForegroundWindow(new WindowInteropHelper(this).Handle);
