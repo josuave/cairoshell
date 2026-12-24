@@ -23,7 +23,7 @@ using CairoDesktop.MenuBar.Commands;
 using CairoDesktop.MenuBarExtensions.Commands;
 using CairoDesktop.MenuBarExtensions.Services;
 using CairoDesktop.ExtensionManager.Commands;
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 using CairoDesktop.ExtensionManager.Services;
 
 namespace CairoDesktop

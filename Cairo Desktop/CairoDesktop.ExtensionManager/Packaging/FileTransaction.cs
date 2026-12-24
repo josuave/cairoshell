@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
     /// Replaces and removes files in a folder, undoing everything unless <see cref="Commit"/> is called.

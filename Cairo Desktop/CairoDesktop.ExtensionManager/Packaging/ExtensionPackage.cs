@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
     /// One build of an extension that can be installed: a GitHub release asset or a local file

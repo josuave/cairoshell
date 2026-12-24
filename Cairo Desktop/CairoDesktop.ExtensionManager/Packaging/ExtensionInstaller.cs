@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
     /// Finds, installs, updates, and removes extensions in the user's Extensions folder.

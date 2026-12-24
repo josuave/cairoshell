@@ -1,4 +1,4 @@
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 using System.Linq;
 using Xunit;
 

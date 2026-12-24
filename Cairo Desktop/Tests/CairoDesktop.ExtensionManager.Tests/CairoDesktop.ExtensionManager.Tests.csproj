@@ -7,7 +7,7 @@
 
   <!-- This code doesn't depend on WPF, so compile it directly to allow the tests to run on any platform -->
   <ItemGroup>
-    <Compile Include="..\..\CairoDesktop.ExtensionManager\Packages\*.cs" LinkBase="Packages" />
+    <Compile Include="..\..\CairoDesktop.ExtensionManager\Packaging\*.cs" LinkBase="Packaging" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,4 @@
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 using Xunit;
 
 namespace CairoDesktop.ExtensionManager.Tests

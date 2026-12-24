@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
     /// A GitHub repository, entered as "owner/repo" or as the address of any page within it

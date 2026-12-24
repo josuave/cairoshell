@@ -2,7 +2,7 @@ using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Application.Structs;
 using CairoDesktop.Common;
 using CairoDesktop.Common.Localization;
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 using CairoDesktop.ExtensionManager.Services;
 using Microsoft.Extensions.Logging;
 using System;

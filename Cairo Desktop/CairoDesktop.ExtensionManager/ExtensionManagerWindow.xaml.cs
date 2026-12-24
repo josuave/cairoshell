@@ -1,7 +1,7 @@
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
 using CairoDesktop.Common.Localization;
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 using CairoDesktop.ExtensionManager.Services;
 using ManagedShell.Interop;
 using Microsoft.Extensions.Logging;

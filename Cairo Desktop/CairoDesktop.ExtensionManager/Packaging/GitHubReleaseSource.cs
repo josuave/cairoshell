@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     public class GitHubReleaseSource : IReleaseSource
     {

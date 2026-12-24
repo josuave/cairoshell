@@ -1,5 +1,5 @@
 using CairoDesktop.Common.Localization;
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 
 namespace CairoDesktop.ExtensionManager
 {

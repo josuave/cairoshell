@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     public class ExtensionPaths
     {

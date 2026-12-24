@@ -1,4 +1,4 @@
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     public enum ExtensionState
     {

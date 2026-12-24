@@ -1,4 +1,4 @@
-using CairoDesktop.ExtensionManager.Packages;
+using CairoDesktop.ExtensionManager.Packaging;
 using System;
 using System.Collections.Generic;
 using System.IO;

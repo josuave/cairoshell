@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace CairoDesktop.ExtensionManager.Packages
+namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
     /// Record of an extension that was installed by the Extension Manager. Serialized to the manifest.
