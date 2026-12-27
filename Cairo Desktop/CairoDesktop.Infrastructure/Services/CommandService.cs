@@ -31,34 +31,48 @@ namespace CairoDesktop.Infrastructure.Services
         {
             // Retrieve all commands. We get them here rather than via the constructor to prevent a circular dependency
             // when a command depends on a service that also invokes commands.
-            _commands = _host.Services.GetServices<ICairoCommand>();
+            var commands = _host.Services.GetServices<ICairoCommand>();
+            var usableCommands = new List<ICairoCommand>();
             var identifiers = new List<string>();
             var registeredCommands = new List<ICairoCommandInfo>();
 
-            foreach (var command in _commands)
+            foreach (var command in commands)
             {
-                if (string.IsNullOrEmpty(command.Info.Identifier))
+                // null when the command could not be created, which has already been logged
+                if (command == null)
                 {
-                    _logger.LogError($"Unable to register command with missing identifier");
                     continue;
                 }
-                if (identifiers.Contains(command.Info.Identifier))
-                {
-                    _logger.LogError($"Unable to register command with duplicate identifier {command.Info.Identifier}");
-                    continue;
-                }
+
                 try
                 {
-                    registeredCommands.Add(command.Info);
-                    identifiers.Add(command.Info.Identifier);
-                    _logger.LogDebug($"Registered command {command.Info.Identifier}");
+                    var info = command.Info;
+                    var identifier = info.Identifier;
+
+                    if (string.IsNullOrEmpty(identifier))
+                    {
+                        _logger.LogError($"Unable to register command {command.GetType()} with missing identifier");
+                        continue;
+                    }
+
+                    if (identifiers.Contains(identifier))
+                    {
+                        _logger.LogError($"Unable to register command {command.GetType()} with duplicate identifier {identifier}");
+                        continue;
+                    }
+
+                    registeredCommands.Add(info);
+                    identifiers.Add(identifier);
+                    usableCommands.Add(command);
+                    _logger.LogDebug($"Registered command {identifier}");
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError($"Unable to register command {command.Info.Identifier}: {ex.Message}");
+                    _logger.LogError($"Unable to register command {command.GetType()}: {ex.Message}");
                 }
             }
 
+            _commands = usableCommands;
             _registeredCommands = registeredCommands.AsReadOnly();
         }
 

@@ -10,6 +10,7 @@ namespace CairoDesktop.Infrastructure.Services
         private readonly ICairoApplication _app;
         private readonly IEnumerable<IShellExtension> _extensions;
         private readonly ILogger<ExtensionService> _logger;
+        private readonly List<IShellExtension> _started = new List<IShellExtension>();
 
         public ExtensionService(ICairoApplication app, ILogger<ExtensionService> logger, IEnumerable<IShellExtension> extensions)
         {
@@ -22,9 +23,16 @@ namespace CairoDesktop.Infrastructure.Services
         {
             foreach (var shellExtension in _extensions)
             {
+                // null when the extension could not be created, which has already been logged
+                if (shellExtension == null)
+                {
+                    continue;
+                }
+
                 try
                 {
                     shellExtension.Start();
+                    _started.Add(shellExtension);
                     _app.Extensions.Add(shellExtension);
                 }
                 catch (Exception ex)
@@ -36,11 +44,20 @@ namespace CairoDesktop.Infrastructure.Services
 
         public void Stop()
         {
-            foreach (var shellExtension in _extensions)
+            foreach (var shellExtension in _started)
             {
-                _app.Extensions.Remove(shellExtension);
-                shellExtension.Stop();
+                try
+                {
+                    _app.Extensions.Remove(shellExtension);
+                    shellExtension.Stop();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"Unable to stop shell extension: {ex.Message}");
+                }
             }
+
+            _started.Clear();
         }
     }
 }

@@ -94,7 +94,8 @@ namespace CairoDesktop
         {
             foreach (var service in _host.Services.GetServices<IWindowService>())
             {
-                service.Register();
+                // null when an extension's service could not be created, which has already been logged
+                service?.Register();
             }
 
             _host.Services.GetService<IDesktopManager>()?.Initialize();

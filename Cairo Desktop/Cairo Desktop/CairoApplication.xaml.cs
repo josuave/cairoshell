@@ -129,8 +129,32 @@ namespace CairoDesktop
         {
             if (Host != null)
             {
+                StopExtensions();
+
                 await Host.StopAsync();
                 Host.Dispose();
+            }
+        }
+
+        private bool _extensionsStopped;
+
+        private void StopExtensions()
+        {
+            // We get here twice when the session ends: OnSessionEnding and then OnExit
+            if (_extensionsStopped)
+            {
+                return;
+            }
+
+            _extensionsStopped = true;
+
+            try
+            {
+                Host.Services.GetService<IExtensionService>()?.Stop();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Unable to stop extensions: {ex.Message}");
             }
         }
 

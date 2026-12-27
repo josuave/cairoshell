@@ -81,17 +81,6 @@ namespace CairoDesktop
 
                     services.AddInfrastructureServices(context.Configuration);
 
-                    var extensionPaths = new[]
-                    {
-                        Path.Combine(CairoApplication.StartupPath, "Extensions"),
-                        Path.Combine(CairoApplication.CairoApplicationDataFolder, "Extensions")
-                    };
-
-                    services.AddDependencyLoadingServices(context.Configuration, extensionPaths); // TODO: this should not be a property of CairoApplication... Possible solution, use Configuration?
-
-                    // Inbox extensions below
-                    services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
-
                     // Inbox commands below
                     services.AddSingleton<ICairoCommand, AboutCairoCommand>();
                     services.AddSingleton<ICairoCommand, CheckForUpdatesCommand>();
@@ -128,6 +117,18 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, ToggleProgramsMenuCommand>();
                     services.AddSingleton<ICairoCommand, ToggleCalendarCommand>();
                     services.AddSingleton<ICairoCommand, ToggleSearchCommand>();
+
+                    // Load extensions after all of our own services and commands, since those are the ones extensions can't replace
+                    var extensionPaths = new[]
+                    {
+                        Path.Combine(CairoApplication.StartupPath, "Extensions"),
+                        Path.Combine(CairoApplication.CairoApplicationDataFolder, "Extensions")
+                    };
+
+                    services.AddExtensionServices(extensionServices => extensionServices.AddDependencyLoadingServices(context.Configuration, extensionPaths)); // TODO: this should not be a property of CairoApplication... Possible solution, use Configuration?
+
+                    // Inbox extensions below. These start after other extensions so that their menu extras are added last.
+                    services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
                 })
                 .ConfigureLogging((context, logging) =>
                 {
