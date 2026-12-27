@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using CairoDesktop.Commands;
 using CairoDesktop.Infrastructure.ObjectModel;
@@ -48,6 +49,12 @@ namespace CairoDesktop
             _host = new HostBuilder()
                 .ConfigureAppConfiguration((context, builder) =>
                 {
+                    builder.AddInMemoryCollection(new Dictionary<string, string>
+                    {
+                        // Extension folders, scanned in order. Overridable, e.g. --Extensions:Paths:0=C:\MyExtensions
+                        ["Extensions:Paths:0"] = Path.Combine(CairoApplication.StartupPath, "Extensions"),
+                        ["Extensions:Paths:1"] = Path.Combine(CairoApplication.CairoApplicationDataFolder, "Extensions")
+                    });
                     builder.AddCommandLine(args);
                 })
                 .ConfigureServices((context, services) =>
@@ -81,13 +88,7 @@ namespace CairoDesktop
 
                     services.AddInfrastructureServices(context.Configuration);
 
-                    var extensionPaths = new[]
-                    {
-                        Path.Combine(CairoApplication.StartupPath, "Extensions"),
-                        Path.Combine(CairoApplication.CairoApplicationDataFolder, "Extensions")
-                    };
-
-                    services.AddDependencyLoadingServices(context.Configuration, extensionPaths); // TODO: this should not be a property of CairoApplication... Possible solution, use Configuration?
+                    services.AddExtensionHostingServices(context.Configuration);
 
                     // Inbox extensions below
                     services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
