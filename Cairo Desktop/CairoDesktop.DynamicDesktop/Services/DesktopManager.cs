@@ -325,6 +325,10 @@ namespace CairoDesktop.DynamicDesktop.Services
             ShellWindow = new ShellWindow();
             ShellWindow.WallpaperChanged += WallpaperChanged;
 
+            // keep the desktop (and its child wallpaper window) visible during Aero Peek, like Explorer's desktop.
+            // otherwise hovering a taskbar thumbnail hides it and leaves a black screen (#948)
+            WindowHelper.ExcludeWindowFromPeek(ShellWindow.Handle);
+
             if (ShellWindow.IsShellWindow)
             {
                 // we did it
