@@ -41,6 +41,19 @@ namespace CairoDesktop.Infrastructure.DependencyInjection
             return services;
         }
 
+        /// <summary>
+        /// Adds the services registered by extensions. Call this after registering the services and commands that extensions must not replace.
+        /// </summary>
+        /// <param name="loadExtensions">Loads extensions into the given collection, which is separate from Cairo's own</param>
+        public static IServiceCollection AddExtensionServices(this IServiceCollection services, Action<IServiceCollection> loadExtensions)
+        {
+            var extensionServices = new ServiceCollection();
+            loadExtensions(extensionServices);
+            ExtensionServiceRegistration.Merge(services, extensionServices);
+
+            return services;
+        }
+
         public static ILoggingBuilder AddManagedShellLogging(this ILoggingBuilder builder, Action<ManagedShellFileLoggerOptions> configure = null)
         {
             builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, ManagedShellLoggerProvider>());
