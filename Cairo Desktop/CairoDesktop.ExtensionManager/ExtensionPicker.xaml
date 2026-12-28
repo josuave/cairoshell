@@ -13,7 +13,7 @@
                     <CheckBox IsChecked="{Binding IsSelected}"
                               Margin="0,4"
                               VerticalContentAlignment="Center">
-                        <TextBlock Text="{Binding Package.Name}"
+                        <TextBlock Text="{Binding Label}"
                                    FontFamily="{DynamicResource DialogFontFamily}"
                                    FontSize="{DynamicResource LargeFontSize}"
                                    Foreground="{DynamicResource DialogWindowForeground}" />

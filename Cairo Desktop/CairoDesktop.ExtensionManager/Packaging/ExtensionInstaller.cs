@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
-    /// Finds, installs, updates, and removes extensions in the user's Extensions folder.
+    /// Finds, installs, updates, disables, and removes extensions in the user's Extensions folder.
     /// Extensions are only loaded when Cairo starts, so all changes take effect after a restart.
     /// </summary>
     public class ExtensionInstaller
@@ -25,6 +25,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
         // Guards the manifest, the Extensions folder, and the fields below
         private readonly object _lock = new object();
         private readonly HashSet<string> _pendingInstalls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Extensions that have been turned on or off, and not back again
+        private readonly HashSet<string> _pendingToggles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ExtensionInfo> _pendingRemovals = new Dictionary<string, ExtensionInfo>(StringComparer.OrdinalIgnoreCase);
 
         public string ExtensionsFolder => _paths.ExtensionsFolder;
@@ -35,7 +38,18 @@ namespace CairoDesktop.ExtensionManager.Packaging
             {
                 lock (_lock)
                 {
-                    return _pendingInstalls.Count > 0 || _pendingRemovals.Count > 0;
+                    if (_pendingToggles.Count > 0 || _pendingRemovals.Count > 0)
+                    {
+                        return true;
+                    }
+
+                    if (_pendingInstalls.Count == 0)
+                    {
+                        return false;
+                    }
+
+                    ExtensionManifest manifest = ExtensionManifest.Load(_paths.ManifestFile);
+                    return _pendingInstalls.Any(name => !IsDisabled(GetFiles(manifest, name)));
                 }
             }
         }
@@ -51,6 +65,8 @@ namespace CairoDesktop.ExtensionManager.Packaging
             _getLoadedFiles = getLoadedFiles;
 
             FileTransaction.DeleteRetiredFiles(_paths.ExtensionsFolder);
+            FileTransaction.DeleteRetiredFiles(_paths.DisabledExtensionsFolder);
+            TryDeleteFolder(_paths.DownloadsFolder);
         }
 
         /// <summary>
@@ -75,19 +91,24 @@ namespace CairoDesktop.ExtensionManager.Packaging
                         Version = repository != null ? extension.Version : null,
                         Repository = repository,
                         Origin = repository != null ? ExtensionOrigin.GitHub : ExtensionOrigin.File,
-                        State = GetState(extension.Name, extension.Files.Select(f => Path.Combine(_paths.ExtensionsFolder, f)), loadedFiles)
+                        State = GetState(extension.Name, extension.Files, loadedFiles)
                     });
                 }
 
-                foreach (string path in GetAssemblies(_paths.ExtensionsFolder).Where(p => manifest.FindOwner(Path.GetFileName(p)) == null))
+                IEnumerable<string> manualFiles = GetAssemblies(_paths.ExtensionsFolder).Concat(GetAssemblies(_paths.DisabledExtensionsFolder))
+                    .Select(Path.GetFileName)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Where(f => manifest.FindOwner(f) == null);
+
+                foreach (string file in manualFiles)
                 {
-                    string name = Path.GetFileNameWithoutExtension(path);
+                    string name = Path.GetFileNameWithoutExtension(file);
 
                     extensions.Add(new ExtensionInfo
                     {
                         Name = name,
                         Origin = ExtensionOrigin.Manual,
-                        State = GetState(name, new[] { path }, loadedFiles)
+                        State = GetState(name, new[] { file }, loadedFiles)
                     });
                 }
 
@@ -131,38 +152,82 @@ namespace CairoDesktop.ExtensionManager.Packaging
         }
 
         /// <summary>
-        /// Installs an extension, replacing any existing version of it
+        /// Downloads a package that isn't a local file, resuming from what was already received if possible
         /// </summary>
-        /// <exception cref="ExtensionException">The package can't be installed. No changes were made.</exception>
-        public async Task InstallAsync(ExtensionPackage package, CancellationToken cancellationToken = default)
+        /// <param name="download">Created by <see cref="CreateDownload"/></param>
+        /// <param name="progress">Receives the number of bytes downloaded so far</param>
+        public Task DownloadAsync(ExtensionPackage package, PartialDownload download, IProgress<long> progress, CancellationToken cancellationToken)
         {
-            string workingFolder = Path.Combine(Path.GetTempPath(), "CairoExtension-" + Guid.NewGuid().ToString("N"));
-            string contentFolder = Path.Combine(workingFolder, "Content");
+            Directory.CreateDirectory(_paths.DownloadsFolder);
+            return _releaseSource.DownloadAsync(package.Asset, download, progress, cancellationToken);
+        }
+
+        public PartialDownload CreateDownload(ExtensionPackage package)
+        {
+            return new PartialDownload(Path.Combine(_paths.DownloadsFolder, Guid.NewGuid().ToString("N") + Path.GetExtension(package.Asset.Name)));
+        }
+
+        /// <summary>
+        /// Installs an extension, replacing any existing version of it. If that version is disabled, the new one is too.
+        /// </summary>
+        /// <param name="packagePath">The package's file, or where it was downloaded to</param>
+        /// <exception cref="ExtensionException">The package can't be installed. No changes were made.</exception>
+        public async Task InstallAsync(ExtensionPackage package, string packagePath)
+        {
+            string contentFolder = Path.Combine(Path.GetTempPath(), "CairoExtension-" + Guid.NewGuid().ToString("N"));
 
             try
             {
-                Directory.CreateDirectory(contentFolder);
-
-                string packagePath = package.FilePath;
-                if (packagePath == null)
-                {
-                    packagePath = Path.Combine(workingFolder, "Package" + Path.GetExtension(package.Asset.Name));
-                    await _releaseSource.DownloadAsync(package.Asset, packagePath, cancellationToken).ConfigureAwait(false);
-                }
-
                 await Task.Run(() =>
                 {
+                    Directory.CreateDirectory(contentFolder);
                     Unpack(package, packagePath, contentFolder);
                     InstallFiles(package, contentFolder);
                 }).ConfigureAwait(false);
             }
             finally
             {
-                try
+                TryDeleteFolder(contentFolder);
+            }
+        }
+
+        /// <summary>
+        /// Turns an extension on or off by moving its files
+        /// </summary>
+        public void SetEnabled(ExtensionInfo extension, bool isEnabled)
+        {
+            if (!extension.CanSetEnabled)
+            {
+                throw new InvalidOperationException($"{extension.Name} can't be enabled or disabled.");
+            }
+
+            lock (_lock)
+            {
+                IReadOnlyList<string> files = GetFiles(ExtensionManifest.Load(_paths.ManifestFile), extension.Name);
+
+                if (IsDisabled(files) != isEnabled)
                 {
-                    Directory.Delete(workingFolder, true);
+                    return;
                 }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+
+                string source = isEnabled ? _paths.DisabledExtensionsFolder : _paths.ExtensionsFolder;
+                string destination = isEnabled ? _paths.ExtensionsFolder : _paths.DisabledExtensionsFolder;
+                Directory.CreateDirectory(destination);
+
+                using (var transaction = new FileTransaction())
+                {
+                    foreach (string file in files.Where(f => File.Exists(Path.Combine(source, f))))
+                    {
+                        transaction.Move(Path.Combine(source, file), Path.Combine(destination, file));
+                    }
+
+                    transaction.Commit();
+                }
+
+                if (!_pendingToggles.Remove(extension.Name))
+                {
+                    _pendingToggles.Add(extension.Name);
+                }
             }
         }
 
@@ -180,9 +245,10 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
                 using (var transaction = new FileTransaction())
                 {
-                    foreach (string file in installed?.Files ?? new List<string> { extension.Name + ".dll" })
+                    foreach (string file in GetFiles(manifest, extension.Name))
                     {
                         transaction.Remove(Path.Combine(_paths.ExtensionsFolder, file));
+                        transaction.Remove(Path.Combine(_paths.DisabledExtensionsFolder, file));
                     }
 
                     if (installed != null)
@@ -195,6 +261,14 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 }
 
                 _pendingInstalls.Remove(extension.Name);
+                _pendingToggles.Remove(extension.Name);
+
+                if (extension.State == ExtensionState.Disabled)
+                {
+                    // It isn't running, so there's nothing left to do
+                    return;
+                }
+
                 _pendingRemovals[extension.Name] = new ExtensionInfo
                 {
                     Name = extension.Name,
@@ -349,20 +423,21 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     throw new ExtensionException(ExtensionError.FileConflict, conflict);
                 }
 
-                Directory.CreateDirectory(_paths.ExtensionsFolder);
+                string folder = IsDisabled(GetFiles(manifest, package.Name)) ? _paths.DisabledExtensionsFolder : _paths.ExtensionsFolder;
+                Directory.CreateDirectory(folder);
 
                 using (var transaction = new FileTransaction())
                 {
                     foreach (string file in files)
                     {
-                        transaction.Replace(Path.Combine(sourceFolder, file), Path.Combine(_paths.ExtensionsFolder, file));
+                        transaction.Replace(Path.Combine(sourceFolder, file), Path.Combine(folder, file));
                     }
 
                     if (previous != null)
                     {
                         foreach (string file in previous.Files.Except(files, StringComparer.OrdinalIgnoreCase))
                         {
-                            transaction.Remove(Path.Combine(_paths.ExtensionsFolder, file));
+                            transaction.Remove(Path.Combine(folder, file));
                         }
 
                         manifest.Extensions.Remove(previous);
@@ -386,19 +461,55 @@ namespace CairoDesktop.ExtensionManager.Packaging
             }
         }
 
-        private ExtensionState GetState(string name, IEnumerable<string> files, HashSet<string> loadedFiles)
+        private ExtensionState GetState(string name, IReadOnlyCollection<string> files, HashSet<string> loadedFiles)
         {
+            // Files are always loaded from here, even if they have been moved since
+            bool isLoaded = files.Any(f => loadedFiles.Contains(Path.Combine(_paths.ExtensionsFolder, f)));
+
+            if (IsDisabled(files))
+            {
+                return isLoaded ? ExtensionState.PendingDisable : ExtensionState.Disabled;
+            }
+
             if (_pendingInstalls.Contains(name))
             {
                 return ExtensionState.PendingInstall;
             }
 
-            if (files.Any(loadedFiles.Contains))
+            if (isLoaded)
             {
                 return ExtensionState.Loaded;
             }
 
-            return IsIncludedWithCairo(name + ".dll") ? ExtensionState.Superseded : ExtensionState.NotLoaded;
+            if (IsIncludedWithCairo(name + ".dll"))
+            {
+                return ExtensionState.Superseded;
+            }
+
+            return _pendingToggles.Contains(name) ? ExtensionState.PendingEnable : ExtensionState.NotLoaded;
+        }
+
+        private static IReadOnlyList<string> GetFiles(ExtensionManifest manifest, string extensionName)
+        {
+            return manifest.Find(extensionName)?.Files ?? new List<string> { extensionName + ".dll" };
+        }
+
+        private bool IsDisabled(IReadOnlyCollection<string> files)
+        {
+            return files.Any(f => File.Exists(Path.Combine(_paths.DisabledExtensionsFolder, f))) &&
+                !files.Any(f => File.Exists(Path.Combine(_paths.ExtensionsFolder, f)));
+        }
+
+        private static void TryDeleteFolder(string path)
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, true);
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
 
         private bool IsIncludedWithCairo(string fileName)

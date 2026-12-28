@@ -1,10 +1,7 @@
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Application.Structs;
-using CairoDesktop.Common;
 using CairoDesktop.Common.Localization;
-using CairoDesktop.ExtensionManager.Packaging;
 using CairoDesktop.ExtensionManager.Services;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,24 +12,13 @@ namespace CairoDesktop.ExtensionManager.Commands
     {
         public ICairoCommandInfo Info => _info;
 
-        private readonly ICairoApplication _cairoApplication;
-        private readonly ICommandService _commandService;
-        private readonly ExtensionInstaller _installer;
-        private readonly ILogger<ExtensionManagerWindow> _logger;
-        private readonly Settings _settings;
+        private readonly ISettingsUIService _settingsUIService;
         private readonly ExtensionUpdateService _updateService;
         private readonly OpenExtensionManagerCommandInfo _info = new OpenExtensionManagerCommandInfo();
 
-        private ExtensionManagerWindow _window;
-
-        public OpenExtensionManagerCommand(ICairoApplication cairoApplication, ICommandService commandService, ExtensionInstaller installer,
-            ExtensionUpdateService updateService, ILogger<ExtensionManagerWindow> logger, Settings settings)
+        public OpenExtensionManagerCommand(ISettingsUIService settingsUIService, ExtensionUpdateService updateService)
         {
-            _cairoApplication = cairoApplication;
-            _commandService = commandService;
-            _installer = installer;
-            _logger = logger;
-            _settings = settings;
+            _settingsUIService = settingsUIService;
             _updateService = updateService;
 
             _updateService.UpdatesChanged += UpdateService_UpdatesChanged;
@@ -40,15 +26,7 @@ namespace CairoDesktop.ExtensionManager.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            if (_window == null)
-            {
-                _window = new ExtensionManagerWindow(_cairoApplication, _commandService, _installer, _updateService, _logger, _settings);
-                _window.Closed += (sender, e) => _window = null;
-            }
-
-            _window.Show();
-            _window.Activate();
-
+            _settingsUIService.Show("extensions");
             return true;
         }
 
@@ -69,7 +47,7 @@ namespace CairoDesktop.ExtensionManager.Commands
 
         public string Identifier => "OpenExtensionManager";
 
-        public string Description => "Opens the Extension Manager.";
+        public string Description => "Opens the Extensions tab of the Cairo settings window.";
 
         public string Label => HasUpdates ? DisplayString.sExtensionManager_UpdatesAvailable : DisplayString.sExtensionManager;
 

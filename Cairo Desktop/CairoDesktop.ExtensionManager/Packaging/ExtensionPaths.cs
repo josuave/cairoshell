@@ -20,6 +20,16 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// </summary>
         public string ExtensionsFolder { get; }
 
+        /// <summary>
+        /// Folder for the current user's extensions that are turned off. Cairo doesn't load extensions from subfolders.
+        /// </summary>
+        public string DisabledExtensionsFolder => Path.Combine(ExtensionsFolder, "Disabled");
+
+        /// <summary>
+        /// Folder for downloads that are in progress
+        /// </summary>
+        public string DownloadsFolder { get; }
+
         public string ManifestFile { get; }
 
         public ExtensionPaths() : this(
@@ -31,6 +41,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         {
             ApplicationFolder = applicationFolder;
             ExtensionsFolder = Path.Combine(userDataFolder, "Extensions");
+            DownloadsFolder = Path.Combine(userDataFolder, "ExtensionManager", "Downloads");
             ManifestFile = Path.Combine(userDataFolder, "ExtensionManager", "extensions.json");
         }
     }

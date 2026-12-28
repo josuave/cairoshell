@@ -30,7 +30,7 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task ReadsLatestRelease()
         {
             _handler.Responses[LatestReleaseUrl] = (HttpStatusCode.OK, $@"{{ ""tag_name"": ""v1"", ""assets"": [
-                {{ ""name"": ""Example.zip"", ""browser_download_url"": ""{AssetUrl}"", ""digest"": ""sha256:ABC"" }},
+                {{ ""name"": ""Example.zip"", ""browser_download_url"": ""{AssetUrl}"", ""size"": 5, ""digest"": ""sha256:ABC"" }},
                 {{ ""name"": ""Old.zip"", ""browser_download_url"": ""{AssetUrl}"", ""digest"": null }} ] }}");
 
             Release release = await _source.GetLatestReleaseAsync(Repository, default);
@@ -39,7 +39,9 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Equal("Example.zip", release.Assets[0].Name);
             Assert.Equal(AssetUrl, release.Assets[0].DownloadUrl);
             Assert.Equal("ABC", release.Assets[0].Sha256);
+            Assert.Equal(5, release.Assets[0].Size);
             Assert.Null(release.Assets[1].Sha256);
+            Assert.Null(release.Assets[1].Size);
         }
 
         [Fact]
@@ -90,12 +92,12 @@ namespace CairoDesktop.ExtensionManager.Tests
             {
                 if (isValid)
                 {
-                    await _source.DownloadAsync(asset, path, default);
+                    await _source.DownloadAsync(asset, new PartialDownload(path), null, default);
                     Assert.Equal("hello", File.ReadAllText(path));
                 }
                 else
                 {
-                    await AssertError(ExtensionError.CorruptDownload, () => _source.DownloadAsync(asset, path, default));
+                    await AssertError(ExtensionError.CorruptDownload, () => _source.DownloadAsync(asset, new PartialDownload(path), null, default));
                 }
             }
             finally

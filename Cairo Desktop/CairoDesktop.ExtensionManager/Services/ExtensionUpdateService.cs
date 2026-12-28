@@ -37,12 +37,21 @@ namespace CairoDesktop.ExtensionManager.Services
         /// </summary>
         public event EventHandler UpdatesChanged;
 
-        public ExtensionUpdateService(ICairoApplication cairoApplication, ExtensionInstaller installer, ILogger<ExtensionUpdateService> logger, Settings settings)
+        public ExtensionUpdateService(ICairoApplication cairoApplication, ExtensionInstaller installer, InstallQueue installQueue,
+            ILogger<ExtensionUpdateService> logger, Settings settings)
         {
             _cairoApplication = cairoApplication;
             _installer = installer;
             _logger = logger;
             _settings = settings;
+
+            installQueue.StateChanged += (sender, operation) =>
+            {
+                if (operation.State == InstallState.Installed)
+                {
+                    ClearUpdate(operation.Package.Name);
+                }
+            };
         }
 
         public Task StartAsync(CancellationToken cancellationToken)

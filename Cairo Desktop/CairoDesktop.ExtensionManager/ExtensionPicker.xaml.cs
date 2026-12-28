@@ -26,6 +26,8 @@ namespace CairoDesktop.ExtensionManager
         {
             public ExtensionPackage Package { get; set; }
 
+            public string Label => Package.Asset?.Size is long size ? $"{Package.Name} ({InstallViewModel.FormatSize(size)})" : Package.Name;
+
             public bool IsSelected { get; set; }
         }
     }

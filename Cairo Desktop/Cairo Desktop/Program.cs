@@ -22,6 +22,7 @@ using CairoDesktop.AppGrabber.Commands;
 using CairoDesktop.MenuBar.Commands;
 using CairoDesktop.MenuBarExtensions.Commands;
 using CairoDesktop.MenuBarExtensions.Services;
+using CairoDesktop.ExtensionManager;
 using CairoDesktop.ExtensionManager.Commands;
 using CairoDesktop.ExtensionManager.Packaging;
 using CairoDesktop.ExtensionManager.Services;
@@ -76,6 +77,8 @@ namespace CairoDesktop
 
                     services.AddSingleton<IReleaseSource, GitHubReleaseSource>();
                     services.AddSingleton<ExtensionInstaller>();
+                    services.AddSingleton<InstallQueue>();
+                    services.AddSingleton<Func<ExtensionManagerView>>(provider => () => ActivatorUtilities.CreateInstance<ExtensionManagerView>(provider));
                     services.AddSingleton<ExtensionUpdateService>();
                     services.AddHostedService(provider => provider.GetRequiredService<ExtensionUpdateService>());
 

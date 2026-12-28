@@ -5,7 +5,7 @@ using System.IO;
 namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
-    /// Replaces and removes files in a folder, undoing everything unless <see cref="Commit"/> is called.
+    /// Replaces, moves, and removes files, undoing everything unless <see cref="Commit"/> is called.
     /// Assemblies that are loaded can't be overwritten or deleted, but can be renamed. Files are therefore renamed out
     /// of the way, and any that are still in use after committing are left for <see cref="DeleteRetiredFiles"/>.
     /// </summary>
@@ -14,15 +14,22 @@ namespace CairoDesktop.ExtensionManager.Packaging
         // Extensions are only loaded from files ending in .dll
         private const string RetiredSuffix = ".replaced-";
 
-        private readonly List<string> _added = new List<string>();
-        private readonly List<(string original, string retired)> _retired = new List<(string, string)>();
+        private readonly Stack<Action> _undo = new Stack<Action>();
+        private readonly List<string> _retired = new List<string>();
         private bool _committed;
 
         public void Replace(string source, string destination)
         {
             Remove(destination);
-            _added.Add(destination);
+            _undo.Push(() => TryDelete(destination));
             File.Copy(source, destination);
+        }
+
+        public void Move(string source, string destination)
+        {
+            Remove(destination);
+            File.Move(source, destination);
+            _undo.Push(() => File.Move(destination, source));
         }
 
         public void Remove(string path)
@@ -34,14 +41,15 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
             string retired = path + RetiredSuffix + Guid.NewGuid().ToString("N");
             File.Move(path, retired);
-            _retired.Add((path, retired));
+            _undo.Push(() => File.Move(retired, path));
+            _retired.Add(retired);
         }
 
         public void Commit()
         {
             _committed = true;
 
-            foreach (var (_, retired) in _retired)
+            foreach (string retired in _retired)
             {
                 TryDelete(retired);
             }
@@ -54,14 +62,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 return;
             }
 
-            foreach (string path in _added)
+            while (_undo.Count > 0)
             {
-                TryDelete(path);
-            }
-
-            foreach (var (original, retired) in _retired)
-            {
-                File.Move(retired, original);
+                _undo.Pop()();
             }
         }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +19,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public string DownloadUrl { get; set; }
 
         /// <summary>
+        /// Size in bytes, or null if it is not known
+        /// </summary>
+        public long? Size { get; set; }
+
+        /// <summary>
         /// SHA-256 hash in hexadecimal, or null if it is not known
         /// </summary>
         public string Sha256 { get; set; }
@@ -31,8 +37,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
         Task<Release> GetLatestReleaseAsync(RepositoryReference repository, CancellationToken cancellationToken);
 
         /// <summary>
-        /// Downloads and verifies a release asset
+        /// Downloads and verifies a release asset, resuming from what was already received if possible
         /// </summary>
-        Task DownloadAsync(ReleaseAsset asset, string destinationPath, CancellationToken cancellationToken);
+        /// <param name="progress">Receives the number of bytes downloaded so far, including any from before resuming</param>
+        Task DownloadAsync(ReleaseAsset asset, PartialDownload download, IProgress<long> progress, CancellationToken cancellationToken);
     }
 }

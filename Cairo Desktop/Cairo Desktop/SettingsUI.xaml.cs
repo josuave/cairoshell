@@ -1,6 +1,7 @@
 ﻿using CairoDesktop.AppGrabber;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
+using CairoDesktop.ExtensionManager;
 using ManagedShell.Interop;
 using CairoDesktop.SupportingClasses;
 using ManagedShell;
@@ -48,6 +49,7 @@ namespace CairoDesktop
             IAppGrabber appGrabber,
             IThemeService themeService,
             ICommandService commandService,
+            ExtensionManagerView extensionManagerView,
             Settings settings)
         {
             InitializeComponent();
@@ -62,6 +64,9 @@ namespace CairoDesktop
             _settings = settings;
 
             DataContext = _settings;
+
+            extensionManagerView.RestartRequired += (sender, e) => ShowRestartButton();
+            TabExtensions.Content = extensionManagerView;
 
             loadThemes();
             loadLanguages();

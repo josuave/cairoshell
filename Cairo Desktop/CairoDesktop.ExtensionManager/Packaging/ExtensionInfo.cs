@@ -20,6 +20,21 @@ namespace CairoDesktop.ExtensionManager.Packaging
         PendingInstall,
 
         /// <summary>
+        /// Turned off by the user
+        /// </summary>
+        Disabled,
+
+        /// <summary>
+        /// Turned on since Cairo started
+        /// </summary>
+        PendingEnable,
+
+        /// <summary>
+        /// Turned off since Cairo started
+        /// </summary>
+        PendingDisable,
+
+        /// <summary>
         /// Removed since Cairo started
         /// </summary>
         PendingRemoval
@@ -55,6 +70,10 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public ExtensionOrigin Origin { get; set; }
 
         public ExtensionState State { get; set; }
+
+        public bool IsEnabled => State != ExtensionState.Disabled && State != ExtensionState.PendingDisable && State != ExtensionState.PendingRemoval;
+
+        public bool CanSetEnabled => CanRemove && State != ExtensionState.Superseded;
 
         public bool CanRemove => Origin != ExtensionOrigin.Shared && State != ExtensionState.PendingRemoval;
     }

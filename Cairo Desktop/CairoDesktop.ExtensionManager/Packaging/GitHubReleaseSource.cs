@@ -1,8 +1,10 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
@@ -17,7 +19,8 @@ namespace CairoDesktop.ExtensionManager.Packaging
         private const int DownloadBufferSize = 81920;
 
         private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(100);
 
         private readonly HttpClient _client;
 
@@ -48,28 +51,110 @@ namespace CairoDesktop.ExtensionManager.Packaging
             return ParseRelease(json);
         }
 
-        public Task DownloadAsync(ReleaseAsset asset, string destinationPath, CancellationToken cancellationToken)
+        public async Task DownloadAsync(ReleaseAsset asset, PartialDownload download, IProgress<long> progress, CancellationToken cancellationToken)
         {
-            return SendAsync(asset.DownloadUrl, DownloadTimeout, cancellationToken, async (response, token) =>
+            if (download.IsComplete)
             {
-                if (!response.IsSuccessStatusCode)
+                return;
+            }
+
+            if (download.ETag == null || !await TryDownloadAsync(asset, download, download.BytesReceived, progress, cancellationToken).ConfigureAwait(false))
+            {
+                download.Reset();
+                await TryDownloadAsync(asset, download, 0, progress, cancellationToken).ConfigureAwait(false);
+            }
+
+            if ((asset.Size != null && asset.Size != download.BytesReceived) ||
+                (asset.Sha256 != null && !asset.Sha256.Equals(GetSha256(download.FilePath), StringComparison.OrdinalIgnoreCase)))
+            {
+                download.Reset();
+                throw new ExtensionException(ExtensionError.CorruptDownload, asset.Name);
+            }
+
+            download.IsComplete = true;
+        }
+
+        /// <returns>False if the download can't be continued from the offset and must be started again</returns>
+        private Task<bool> TryDownloadAsync(ReleaseAsset asset, PartialDownload download, long offset, IProgress<long> progress, CancellationToken cancellationToken)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, asset.DownloadUrl);
+
+            if (offset > 0)
+            {
+                request.Headers.Range = new RangeHeaderValue(offset, null);
+            }
+
+            return SendAsync(request, StallTimeout, cancellationToken, async (response, timeoutSource) =>
+            {
+                string eTag = response.Headers.ETag?.IsWeak == false ? response.Headers.ETag.Tag : null;
+
+                if (offset > 0 && (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable ||
+                    (response.StatusCode == HttpStatusCode.PartialContent && (eTag != download.ETag || response.Content.Headers.ContentRange?.From != offset))))
                 {
-                    throw new ExtensionException(ExtensionError.NetworkFailure, $"{(int)response.StatusCode} {response.ReasonPhrase}");
+                    return false;
                 }
+
+                EnsureSuccess(response);
+
+                // The server may send the whole file even though only the rest was requested
+                bool isResuming = offset > 0 && response.StatusCode == HttpStatusCode.PartialContent;
+                long received = isResuming ? offset : 0;
+                download.ETag = eTag;
 
                 using (Stream source = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
-                using (FileStream destination = File.Create(destinationPath))
+                using (var destination = new FileStream(download.FilePath, isResuming ? FileMode.Append : FileMode.Create, FileAccess.Write))
                 {
-                    await source.CopyToAsync(destination, DownloadBufferSize, token).ConfigureAwait(false);
+                    var buffer = new byte[DownloadBufferSize];
+                    var sinceReport = Stopwatch.StartNew();
+                    int count;
+
+                    progress?.Report(received);
+
+                    while ((count = await ReadAsync(source, buffer, timeoutSource.Token).ConfigureAwait(false)) > 0)
+                    {
+                        // There's no limit on how long a download takes, as long as it doesn't stop
+                        timeoutSource.CancelAfter(StallTimeout);
+
+                        destination.Write(buffer, 0, count);
+                        received += count;
+
+                        if (received > asset.Size)
+                        {
+                            break;
+                        }
+
+                        if (sinceReport.Elapsed >= ProgressInterval)
+                        {
+                            progress?.Report(received);
+                            sinceReport.Restart();
+                        }
+                    }
                 }
 
-                if (asset.Sha256 != null && !asset.Sha256.Equals(GetSha256(destinationPath), StringComparison.OrdinalIgnoreCase))
+                timeoutSource.Token.ThrowIfCancellationRequested();
+
+                if (received < asset.Size)
                 {
-                    throw new ExtensionException(ExtensionError.CorruptDownload, asset.Name);
+                    // Not every version of .NET fails when the connection is closed early
+                    throw new HttpRequestException($"{received} / {asset.Size}");
                 }
 
+                progress?.Report(received);
                 return true;
             });
+        }
+
+        private static async Task<int> ReadAsync(Stream source, byte[] buffer, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
+            }
+            catch (IOException e)
+            {
+                // Tell a lost connection apart from a problem with the destination
+                throw new HttpRequestException(e.Message, e);
+            }
         }
 
         private static Release ParseRelease(string json)
@@ -86,6 +171,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     {
                         Name = asset.GetProperty("name").GetString(),
                         DownloadUrl = asset.GetProperty("browser_download_url").GetString(),
+                        Size = asset.TryGetProperty("size", out element) ? element.GetInt64() : (long?)null,
                         Sha256 = digest?.StartsWith(Sha256Prefix, StringComparison.OrdinalIgnoreCase) == true ? digest.Substring(Sha256Prefix.Length) : null
                     });
                 }
@@ -97,7 +183,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// <returns>The response, or null if it was not found</returns>
         private Task<string> GetJsonAsync(string url, CancellationToken cancellationToken)
         {
-            return SendAsync(url, RequestTimeout, cancellationToken, async (response, token) =>
+            return SendAsync(new HttpRequestMessage(HttpMethod.Get, url), RequestTimeout, cancellationToken, async (response, timeoutSource) =>
             {
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
@@ -110,29 +196,37 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     throw new ExtensionException(ExtensionError.RateLimited);
                 }
 
-                if (!response.IsSuccessStatusCode)
-                {
-                    throw new ExtensionException(ExtensionError.NetworkFailure, $"{(int)response.StatusCode} {response.ReasonPhrase}");
-                }
+                EnsureSuccess(response);
 
                 return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             });
         }
 
-        private async Task<T> SendAsync<T>(string url, TimeSpan timeout, CancellationToken cancellationToken, Func<HttpResponseMessage, CancellationToken, Task<T>> read)
+        private static void EnsureSuccess(HttpResponseMessage response)
         {
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new ExtensionException(ExtensionError.NetworkFailure, $"{(int)response.StatusCode} {response.ReasonPhrase}");
+            }
+        }
+
+        /// <param name="read">Reads the response. It may extend the timeout by using the source it is given.</param>
+        private async Task<T> SendAsync<T>(HttpRequestMessage request, TimeSpan timeout, CancellationToken cancellationToken,
+            Func<HttpResponseMessage, CancellationTokenSource, Task<T>> read)
+        {
+            using (request)
             using (var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
                 timeoutSource.CancelAfter(timeout);
 
                 try
                 {
-                    using (HttpResponseMessage response = await _client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeoutSource.Token).ConfigureAwait(false))
+                    using (HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutSource.Token).ConfigureAwait(false))
                     {
                         // .NET Framework doesn't observe cancellation while reading a response, but does fail if it is disposed
                         using (timeoutSource.Token.Register(response.Dispose))
                         {
-                            return await read(response, timeoutSource.Token).ConfigureAwait(false);
+                            return await read(response, timeoutSource).ConfigureAwait(false);
                         }
                     }
                 }

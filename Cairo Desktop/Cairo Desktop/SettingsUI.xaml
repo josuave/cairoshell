@@ -860,6 +860,9 @@
                 </StackPanel>
             </TabItem>
 
+            <TabItem Header="{Binding Path=(l10n:DisplayString.sExtensionManager)}"
+                     Name="TabExtensions" />
+
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_Advanced)}">
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">

@@ -1,19 +1,22 @@
 using CairoDesktop.Common.Localization;
 using CairoDesktop.ExtensionManager.Packaging;
+using System.ComponentModel;
 
 namespace CairoDesktop.ExtensionManager
 {
     /// <summary>
     /// A row in the list of extensions
     /// </summary>
-    public class ExtensionViewModel
+    public class ExtensionViewModel : INotifyPropertyChanged
     {
-        public ExtensionInfo Info { get; }
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public ExtensionInfo Info { get; private set; }
 
         /// <summary>
         /// The available update, or null if there isn't one
         /// </summary>
-        public ExtensionPackage Update { get; }
+        public ExtensionPackage Update { get; private set; }
 
         public string Name => Info.Name;
 
@@ -21,16 +24,34 @@ namespace CairoDesktop.ExtensionManager
 
         public bool CanRemove => Info.CanRemove;
 
+        public bool IsEnabled => Info.IsEnabled;
+
+        public bool CanSetEnabled => Info.CanSetEnabled && CanChange;
+
+        /// <summary>
+        /// False while another version of the extension is being installed
+        /// </summary>
+        public bool CanChange { get; private set; }
+
         public string UpdateLabel => string.Format(DisplayString.sExtensionManager_Update, Update?.Version);
 
         public string UpdateAccessibleName => $"{UpdateLabel}: {Name}";
 
         public string RemoveAccessibleName => $"{DisplayString.sExtensionManager_Remove}: {Name}";
 
-        public ExtensionViewModel(ExtensionInfo info, ExtensionPackage update)
+        public string EnabledAccessibleName => string.Format(DisplayString.sExtensionManager_Enabled, Name);
+
+        public ExtensionViewModel(ExtensionInfo info)
+        {
+            Info = info;
+        }
+
+        public void Refresh(ExtensionInfo info, ExtensionPackage update, bool canChange)
         {
             Info = info;
             Update = update;
+            CanChange = canChange;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
         }
 
         public string Source
@@ -65,6 +86,12 @@ namespace CairoDesktop.ExtensionManager
                         return DisplayString.sExtensionManager_PendingInstall;
                     case ExtensionState.PendingRemoval:
                         return DisplayString.sExtensionManager_PendingRemoval;
+                    case ExtensionState.Disabled:
+                        return DisplayString.sExtensionManager_Disabled;
+                    case ExtensionState.PendingEnable:
+                        return DisplayString.sExtensionManager_PendingEnable;
+                    case ExtensionState.PendingDisable:
+                        return DisplayString.sExtensionManager_PendingDisable;
                     default:
                         return null;
                 }

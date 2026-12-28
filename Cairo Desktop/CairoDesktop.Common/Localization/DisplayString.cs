@@ -791,6 +791,36 @@ namespace CairoDesktop.Common.Localization
 
         public static string sExtensionManager_PendingRemoval => getString();
 
+        public static string sExtensionManager_Enabled => getString();
+
+        public static string sExtensionManager_EnabledTooltip => getString();
+
+        public static string sExtensionManager_Disabled => getString();
+
+        public static string sExtensionManager_PendingEnable => getString();
+
+        public static string sExtensionManager_PendingDisable => getString();
+
+        public static string sExtensionManager_Pause => getString();
+
+        public static string sExtensionManager_Resume => getString();
+
+        public static string sExtensionManager_Retry => getString();
+
+        public static string sExtensionManager_Waiting => getString();
+
+        public static string sExtensionManager_Progress => getString();
+
+        public static string sExtensionManager_Speed => getString();
+
+        public static string sExtensionManager_Paused => getString();
+
+        public static string sExtensionManager_Installing => getString();
+
+        public static string sExtensionManager_Installed => getString();
+
+        public static string sExtensionManager_InstallSize => getString();
+
         public static string sExtensionManager_InstallTitle => getString();
 
         public static string sExtensionManager_InstallMultipleTitle => getString();
@@ -804,10 +834,6 @@ namespace CairoDesktop.Common.Localization
         public static string sExtensionManager_StatusSearching => getString();
 
         public static string sExtensionManager_StatusNoneSelected => getString();
-
-        public static string sExtensionManager_StatusInstalling => getString();
-
-        public static string sExtensionManager_StatusInstalled => getString();
 
         public static string sExtensionManager_StatusRemoved => getString();
 
