@@ -14,7 +14,7 @@ namespace CairoDesktop.ExtensionManager.Services
     /// <summary>
     /// Periodically checks whether installed extensions have updates. Updates are only installed when the user asks.
     /// </summary>
-    public class ExtensionUpdateService : BackgroundService
+    public class ExtensionUpdateService : IHostedService
     {
         private static readonly TimeSpan InitialDelay = TimeSpan.FromMinutes(2);
         private static readonly TimeSpan Interval = TimeSpan.FromHours(12);
@@ -23,6 +23,9 @@ namespace CairoDesktop.ExtensionManager.Services
         private readonly ExtensionInstaller _installer;
         private readonly ILogger<ExtensionUpdateService> _logger;
         private readonly Settings _settings;
+        private readonly CancellationTokenSource _stopping = new CancellationTokenSource();
+
+        private Timer _timer;
 
         /// <summary>
         /// Updates found by the last check that have not been installed. Only access from the UI thread.
@@ -42,28 +45,40 @@ namespace CairoDesktop.ExtensionManager.Services
             _settings = settings;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        public Task StartAsync(CancellationToken cancellationToken)
         {
-            TimeSpan delay = InitialDelay;
+            _timer = new Timer(async state => await CheckInBackground(), null, InitialDelay, Interval);
+            return Task.CompletedTask;
+        }
 
-            while (true)
+        /// <summary>
+        /// Must complete synchronously. Cairo stops the host while its dispatcher is shutting down, so if this had to be awaited,
+        /// the rest of Cairo's services would never be disposed. This is why BackgroundService isn't used.
+        /// </summary>
+        public Task StopAsync(CancellationToken cancellationToken)
+        {
+            _timer?.Dispose();
+            _stopping.Cancel();
+            return Task.CompletedTask;
+        }
+
+        private async Task CheckInBackground()
+        {
+            if (!_settings.CheckForExtensionUpdates)
             {
-                await Task.Delay(delay, stoppingToken).ConfigureAwait(false);
-                delay = Interval;
+                return;
+            }
 
-                if (!_settings.CheckForExtensionUpdates)
+            try
+            {
+                IReadOnlyList<ExtensionPackage> updates = await _installer.FindUpdatesAsync(_stopping.Token).ConfigureAwait(false);
+                _cairoApplication.Dispatch(() => SetUpdates(updates));
+            }
+            catch (Exception e)
+            {
+                if (!_stopping.IsCancellationRequested)
                 {
-                    continue;
-                }
-
-                try
-                {
-                    IReadOnlyList<ExtensionPackage> updates = await _installer.FindUpdatesAsync(stoppingToken).ConfigureAwait(false);
-                    _cairoApplication.Dispatch(() => SetUpdates(updates));
-                }
-                catch (Exception e) when (!stoppingToken.IsCancellationRequested)
-                {
-                    // Most likely offline. An unhandled exception here would stop the host, so try again next time instead.
+                    // Most likely offline, so try again next time
                     _logger.LogWarning($"Unable to check for extension updates: {e.Message}");
                 }
             }
