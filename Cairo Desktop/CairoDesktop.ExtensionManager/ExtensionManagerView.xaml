@@ -191,5 +191,21 @@
                 <Label Content="{x:Static l10n:DisplayString.sExtensionManager_CheckAutomatically}" />
             </CheckBox>
         </DockPanel>
+        <StackPanel Orientation="Horizontal"
+                    Margin="5,0,5,8">
+            <TextBlock x:Name="MenuItemLabel"
+                       Text="{x:Static l10n:DisplayString.sExtensionManager_MenuItem}"
+                       VerticalAlignment="Center"
+                       Style="{StaticResource PrimaryText}" />
+            <ComboBox x:Name="MenuItemComboBox"
+                      Width="220"
+                      Margin="8,0,0,0"
+                      AutomationProperties.LabeledBy="{Binding ElementName=MenuItemLabel}"
+                      SelectedIndex="{Binding ExtensionsMenuItemVisibility}">
+                <ComboBoxItem Content="{x:Static l10n:DisplayString.sExtensionManager_MenuItemAlways}" />
+                <ComboBoxItem Content="{x:Static l10n:DisplayString.sExtensionManager_MenuItemUpdates}" />
+                <ComboBoxItem Content="{x:Static l10n:DisplayString.sExtensionManager_MenuItemNever}" />
+            </ComboBox>
+        </StackPanel>
     </StackPanel>
 </UserControl>

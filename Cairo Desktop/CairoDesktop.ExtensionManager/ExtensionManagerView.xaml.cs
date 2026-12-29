@@ -74,6 +74,7 @@ namespace CairoDesktop.ExtensionManager
             InitializeComponent();
 
             CheckAutomaticallyCheckBox.DataContext = settings;
+            MenuItemComboBox.DataContext = settings;
             ExtensionList.ItemsSource = _extensions;
             OperationList.ItemsSource = _operations;
         }

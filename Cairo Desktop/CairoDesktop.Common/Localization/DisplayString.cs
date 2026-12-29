@@ -767,6 +767,14 @@ namespace CairoDesktop.Common.Localization
 
         public static string sExtensionManager_CheckAutomatically => getString();
 
+        public static string sExtensionManager_MenuItem => getString();
+
+        public static string sExtensionManager_MenuItemAlways => getString();
+
+        public static string sExtensionManager_MenuItemUpdates => getString();
+
+        public static string sExtensionManager_MenuItemNever => getString();
+
         public static string sExtensionManager_OpenFolder => getString();
 
         public static string sExtensionManager_NoExtensions => getString();

@@ -604,6 +604,16 @@ namespace CairoDesktop.Common
             set => Set(ref _checkForExtensionUpdates, value);
         }
 
+        private int _extensionsMenuItemVisibility = 0;
+        /// <summary>
+        /// When to show Extensions in the Cairo menu. 0: always, 1: only when updates are available, 2: never
+        /// </summary>
+        public int ExtensionsMenuItemVisibility
+        {
+            get => _extensionsMenuItemVisibility;
+            set => Set(ref _extensionsMenuItemVisibility, value);
+        }
+
         private int _autoHideShowDelayMs = 250;
         public int AutoHideShowDelayMs
         {
