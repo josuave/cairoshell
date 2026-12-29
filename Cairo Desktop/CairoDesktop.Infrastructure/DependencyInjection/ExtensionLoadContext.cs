@@ -13,7 +13,8 @@ namespace CairoDesktop.Infrastructure.DependencyInjection
     /// own version of a library. Assemblies that Cairo or .NET provide are always shared.
     /// </summary>
     /// <remarks>
-    /// .NET Framework doesn't need this, because it can load different versions of an assembly from different folders.
+    /// .NET Framework has no equivalent, but it can load different versions of an assembly from different folders if the
+    /// assembly is strong-named. For others, all extensions use the version that was loaded first.
     /// </remarks>
     internal sealed class ExtensionLoadContext : AssemblyLoadContext
     {
