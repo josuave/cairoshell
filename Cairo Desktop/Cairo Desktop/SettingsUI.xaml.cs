@@ -42,6 +42,8 @@ namespace CairoDesktop
         private readonly SettingsUIService _uiService;
         private readonly Settings _settings;
 
+        private bool _isRestartNeededForSettings;
+
         internal SettingsUI(ICairoApplication cairoApplication,
             SettingsUIService uiService,
             ShellManagerService shellManagerService,
@@ -65,7 +67,7 @@ namespace CairoDesktop
 
             DataContext = _settings;
 
-            extensionManagerView.RestartRequired += (sender, e) => ShowRestartButton();
+            extensionManagerView.RestartPendingChanged += (sender, isPending) => UpdateRestartButton(isPending);
             TabExtensions.Content = extensionManagerView;
 
             loadThemes();
@@ -613,7 +615,13 @@ namespace CairoDesktop
 
         private void ShowRestartButton()
         {
+            _isRestartNeededForSettings = true;
             btnRestart.Visibility = Visibility.Visible;
+        }
+
+        private void UpdateRestartButton(bool isRestartNeededForExtensions)
+        {
+            btnRestart.Visibility = isRestartNeededForExtensions || _isRestartNeededForSettings ? Visibility.Visible : Visibility.Hidden;
         }
 
         private void CheckBox_Click(object sender, RoutedEventArgs e)

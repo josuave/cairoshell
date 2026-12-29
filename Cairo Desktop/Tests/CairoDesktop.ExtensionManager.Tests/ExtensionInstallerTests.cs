@@ -114,6 +114,7 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task RemovesInstalledExtension()
         {
             await Install("v1", ("Example.dll", ""), ("Helper.dll", ""));
+            _loadedFiles.Add(Path.Combine(_paths.ExtensionsFolder, "Example.dll"));
 
             _installer.Remove(Assert.Single(_installer.GetExtensions()));
 
@@ -134,6 +135,17 @@ namespace CairoDesktop.ExtensionManager.Tests
 
             _installer.Remove(extension);
             Assert.Empty(InstalledFiles());
+        }
+
+        [Fact]
+        public async Task RemovesExtensionThatWasNeverLoadedWithoutRestart()
+        {
+            await Install("v1", ("Example.dll", ""));
+
+            _installer.Remove(Assert.Single(_installer.GetExtensions()));
+
+            Assert.Empty(_installer.GetExtensions());
+            Assert.False(_installer.IsRestartPending);
         }
 
         [Fact]

@@ -87,7 +87,8 @@
                                     Background="#ff191a1e">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               Padding="16,8">
-                                    <ContentPresenter ContentSource="SelectedContent" />
+                                    <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                      ContentSource="SelectedContent" />
                                 </ScrollViewer>
                             </Border>
                         </Grid>

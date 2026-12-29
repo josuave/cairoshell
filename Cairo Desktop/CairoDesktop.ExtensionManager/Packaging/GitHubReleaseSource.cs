@@ -233,7 +233,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 catch (Exception e) when (!(e is ExtensionException) && !cancellationToken.IsCancellationRequested &&
                     (e is HttpRequestException || timeoutSource.IsCancellationRequested || (e is IOException && e.InnerException != null)))
                 {
-                    throw new ExtensionException(ExtensionError.NetworkFailure, (e.InnerException ?? e).Message, e);
+                    throw new ExtensionException(ExtensionError.NetworkFailure, (e.InnerException ?? e).Message.TrimEnd('.'), e);
                 }
             }
         }

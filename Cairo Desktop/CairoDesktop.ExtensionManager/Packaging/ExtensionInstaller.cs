@@ -233,6 +233,8 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         public void Remove(ExtensionInfo extension)
         {
+            var loadedFiles = new HashSet<string>(_getLoadedFiles(), StringComparer.OrdinalIgnoreCase);
+
             if (!extension.CanRemove)
             {
                 throw new InvalidOperationException($"{extension.Name} can't be removed.");
@@ -243,9 +245,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 ExtensionManifest manifest = ExtensionManifest.Load(_paths.ManifestFile);
                 InstalledExtension installed = manifest.Find(extension.Name);
 
+                IReadOnlyList<string> files = GetFiles(manifest, extension.Name);
+
                 using (var transaction = new FileTransaction())
                 {
-                    foreach (string file in GetFiles(manifest, extension.Name))
+                    foreach (string file in files)
                     {
                         transaction.Remove(Path.Combine(_paths.ExtensionsFolder, file));
                         transaction.Remove(Path.Combine(_paths.DisabledExtensionsFolder, file));
@@ -263,7 +267,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 _pendingInstalls.Remove(extension.Name);
                 _pendingToggles.Remove(extension.Name);
 
-                if (extension.State == ExtensionState.Disabled)
+                if (!IsLoaded(files, loadedFiles))
                 {
                     // It isn't running, so there's nothing left to do
                     return;
@@ -463,8 +467,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private ExtensionState GetState(string name, IReadOnlyCollection<string> files, HashSet<string> loadedFiles)
         {
-            // Files are always loaded from here, even if they have been moved since
-            bool isLoaded = files.Any(f => loadedFiles.Contains(Path.Combine(_paths.ExtensionsFolder, f)));
+            bool isLoaded = IsLoaded(files, loadedFiles);
 
             if (IsDisabled(files))
             {
@@ -492,6 +495,12 @@ namespace CairoDesktop.ExtensionManager.Packaging
         private static IReadOnlyList<string> GetFiles(ExtensionManifest manifest, string extensionName)
         {
             return manifest.Find(extensionName)?.Files ?? new List<string> { extensionName + ".dll" };
+        }
+
+        private bool IsLoaded(IEnumerable<string> files, HashSet<string> loadedFiles)
+        {
+            // Files are always loaded from here, even if they have been moved since
+            return files.Any(f => loadedFiles.Contains(Path.Combine(_paths.ExtensionsFolder, f)));
         }
 
         private bool IsDisabled(IReadOnlyCollection<string> files)

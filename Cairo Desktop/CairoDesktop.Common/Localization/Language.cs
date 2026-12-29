@@ -369,7 +369,7 @@ namespace CairoDesktop.Common.Localization
             { "sExtensionManager_ErrorIncludedWithCairo", "{0} is already included with Cairo." },
             { "sExtensionManager_ErrorFileConflict", "Unable to install because more than one extension or folder contains {0}." },
             { "sExtensionManager_ErrorRateLimited", "GitHub is receiving too many requests from your network. Try again later." },
-            { "sExtensionManager_ErrorNetworkFailure", "Unable to connect to GitHub: {0}" },
+            { "sExtensionManager_ErrorNetworkFailure", "The connection to GitHub failed: {0}." },
             { "sExtensionManager_ErrorCorruptDownload", "{0} is damaged." },
             { "sExtensionManager_ErrorUnknown", "Something went wrong: {0}" }
         };

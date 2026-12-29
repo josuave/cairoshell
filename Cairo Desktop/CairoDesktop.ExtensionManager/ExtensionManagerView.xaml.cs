@@ -39,9 +39,9 @@ namespace CairoDesktop.ExtensionManager
         private Window _window;
 
         /// <summary>
-        /// Raised when changes were made that need Cairo to be restarted
+        /// Raised after a change, with whether Cairo needs to be restarted for it to take effect
         /// </summary>
-        public event EventHandler RestartRequired;
+        public event EventHandler<bool> RestartPendingChanged;
 
         /// <summary>
         /// False while searching or asking for confirmation. Installing continues in the background instead.
@@ -272,10 +272,7 @@ namespace CairoDesktop.ExtensionManager
                         !_installQueue.IsInstalling(name));
                 }
 
-                if (_installer.IsRestartPending)
-                {
-                    RestartRequired?.Invoke(this, EventArgs.Empty);
-                }
+                RestartPendingChanged?.Invoke(this, _installer.IsRestartPending);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
