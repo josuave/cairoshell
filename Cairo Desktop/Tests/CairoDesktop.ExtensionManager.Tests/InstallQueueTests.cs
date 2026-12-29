@@ -45,7 +45,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             await _queue.InstallAsync(Package("Example"));
 
             Assert.Equal(new[] { InstallState.Waiting, InstallState.Downloading, InstallState.Installing, InstallState.Installed }, states);
-            Assert.True(File.Exists(Path.Combine(_paths.ExtensionsFolder, "Example.dll")));
+            Assert.True(File.Exists(Path.Combine(_paths.ExtensionsFolder, "Example", "Example.dll")));
             Assert.Empty(Directory.GetFiles(_paths.DownloadsFolder));
 
             _queue.DismissInstalled();
@@ -118,7 +118,7 @@ namespace CairoDesktop.ExtensionManager.Tests
 
             Assert.Empty(_queue.Operations);
             Assert.Empty(Directory.GetFiles(_paths.DownloadsFolder));
-            Assert.Empty(Directory.GetFiles(_paths.ExtensionsFolder));
+            Assert.Empty(Directory.GetFiles(_paths.ExtensionsFolder, "*", SearchOption.AllDirectories));
         }
 
         [Fact]

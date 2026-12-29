@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace CairoDesktop.ExtensionManager.Packaging
 {
@@ -21,6 +22,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public void Replace(string source, string destination)
         {
             Remove(destination);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
             _undo.Push(() => TryDelete(destination));
             File.Copy(source, destination);
         }
@@ -28,6 +30,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public void Move(string source, string destination)
         {
             Remove(destination);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
             File.Move(source, destination);
             _undo.Push(() => File.Move(destination, source));
         }
@@ -68,8 +71,10 @@ namespace CairoDesktop.ExtensionManager.Packaging
             }
         }
 
+        public static bool IsRetired(string path) => Path.GetFileName(path).Contains(RetiredSuffix);
+
         /// <summary>
-        /// Deletes files that were still in use when they were replaced or removed
+        /// Deletes files that were still in use when they were replaced or removed, and subfolders that are now empty
         /// </summary>
         public static void DeleteRetiredFiles(string folder)
         {
@@ -78,9 +83,31 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 return;
             }
 
-            foreach (string path in Directory.GetFiles(folder, "*" + RetiredSuffix + "*"))
+            foreach (string path in Directory.GetFiles(folder, "*" + RetiredSuffix + "*", SearchOption.AllDirectories))
             {
                 TryDelete(path);
+            }
+
+            DeleteEmptyFolders(folder);
+        }
+
+        public static void DeleteEmptyFolders(string parent)
+        {
+            if (!Directory.Exists(parent))
+            {
+                return;
+            }
+
+            foreach (string folder in Directory.GetDirectories(parent))
+            {
+                try
+                {
+                    if (!Directory.EnumerateFileSystemEntries(folder).Any())
+                    {
+                        Directory.Delete(folder);
+                    }
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
             }
         }
 
