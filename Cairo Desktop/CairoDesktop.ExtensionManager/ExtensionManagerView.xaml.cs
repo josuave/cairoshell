@@ -166,6 +166,11 @@ namespace CairoDesktop.ExtensionManager
             }
         }
 
+        private void SetEnabled(ExtensionInfo extension, bool isEnabled)
+        {
+            Try(() => _installer.SetEnabled(extension, isEnabled));
+        }
+
         private void ConfirmRemove(ExtensionInfo extension)
         {
             TrackDialog(CairoMessage.ShowOkCancel(DisplayString.sExtensionManager_RemoveMessage,
@@ -178,7 +183,9 @@ namespace CairoDesktop.ExtensionManager
                         Try(() =>
                         {
                             _installer.Remove(extension);
+                            _installQueue.DismissFinished(extension.Name);
                             _updateService.ClearUpdate(extension.Name);
+                            RefreshOperations();
                             StatusText.Text = string.Format(DisplayString.sExtensionManager_StatusRemoved, extension.Name);
                         });
                     }
@@ -260,7 +267,7 @@ namespace CairoDesktop.ExtensionManager
 
                     foreach (ExtensionInfo extension in extensions)
                     {
-                        _extensions.Add(new ExtensionViewModel(extension));
+                        _extensions.Add(new ExtensionViewModel(extension, SetEnabled));
                     }
                 }
 
@@ -415,13 +422,6 @@ namespace CairoDesktop.ExtensionManager
         {
             _installQueue.Dismiss(GetOperation(sender));
             RefreshOperations();
-        }
-
-        private void EnabledCheckBox_Click(object sender, RoutedEventArgs e)
-        {
-            // The check box is updated from the result, so it is reset if this fails
-            ExtensionInfo extension = GetExtension(sender).Info;
-            Try(() => _installer.SetEnabled(extension, !extension.IsEnabled));
         }
 
         private void UpdateButton_Click(object sender, RoutedEventArgs e)

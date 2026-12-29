@@ -1,5 +1,6 @@
 using CairoDesktop.Common.Localization;
 using CairoDesktop.ExtensionManager.Packaging;
+using System;
 using System.ComponentModel;
 
 namespace CairoDesktop.ExtensionManager
@@ -9,6 +10,8 @@ namespace CairoDesktop.ExtensionManager
     /// </summary>
     public class ExtensionViewModel : INotifyPropertyChanged
     {
+        private readonly Action<ExtensionInfo, bool> _setEnabled;
+
         public event PropertyChangedEventHandler PropertyChanged;
 
         public ExtensionInfo Info { get; private set; }
@@ -24,7 +27,12 @@ namespace CairoDesktop.ExtensionManager
 
         public bool CanRemove => Info.CanRemove;
 
-        public bool IsEnabled => Info.IsEnabled;
+        public bool IsEnabled
+        {
+            get => Info.IsEnabled;
+            // If this fails, the value stays the same and the check box is reset
+            set => _setEnabled(Info, value);
+        }
 
         public bool CanSetEnabled => Info.CanSetEnabled && CanChange;
 
@@ -41,9 +49,11 @@ namespace CairoDesktop.ExtensionManager
 
         public string EnabledAccessibleName => string.Format(DisplayString.sExtensionManager_Enabled, Name);
 
-        public ExtensionViewModel(ExtensionInfo info)
+        /// <param name="setEnabled">Turns the extension on or off, and then refreshes this row</param>
+        public ExtensionViewModel(ExtensionInfo info, Action<ExtensionInfo, bool> setEnabled)
         {
             Info = info;
+            _setEnabled = setEnabled;
         }
 
         public void Refresh(ExtensionInfo info, ExtensionPackage update, bool canChange)

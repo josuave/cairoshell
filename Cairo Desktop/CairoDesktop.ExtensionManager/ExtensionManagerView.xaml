@@ -99,13 +99,12 @@
                                 IsEnabled="{Binding CanChange}"
                                 Click="RemoveButton_Click" />
                     </StackPanel>
-                    <CheckBox IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                    <CheckBox IsChecked="{Binding IsEnabled}"
                               IsEnabled="{Binding CanSetEnabled}"
                               ToolTip="{x:Static l10n:DisplayString.sExtensionManager_EnabledTooltip}"
                               AutomationProperties.Name="{Binding EnabledAccessibleName}"
                               Margin="0,0,10,0"
-                              VerticalAlignment="Center"
-                              Click="EnabledCheckBox_Click" />
+                              VerticalAlignment="Center" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}"
                                    ToolTip="{Binding Name}"

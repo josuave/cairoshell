@@ -92,6 +92,17 @@ namespace CairoDesktop.ExtensionManager.Packaging
         }
 
         /// <summary>
+        /// Dismisses the result of installing an extension, because it was changed since
+        /// </summary>
+        public void DismissFinished(string extensionName)
+        {
+            foreach (InstallOperation operation in _operations.Where(o => IsFor(o, extensionName) && o.IsFinished).ToList())
+            {
+                _operations.Remove(operation);
+            }
+        }
+
+        /// <summary>
         /// Whether an extension is about to change, so it shouldn't be changed in another way
         /// </summary>
         public bool IsInstalling(string extensionName)

@@ -177,6 +177,17 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.True(File.Exists(path));
         }
 
+        [Fact]
+        public async Task DismissesResultOfRemovedExtension()
+        {
+            await _queue.InstallAsync(Package("A"));
+            await _queue.InstallAsync(Package("B"));
+
+            _queue.DismissFinished("a");
+
+            Assert.Equal("B", Assert.Single(_queue.Operations).Package.Name);
+        }
+
         private static ExtensionPackage Package(string name, long? size = null)
         {
             var asset = new ReleaseAsset
