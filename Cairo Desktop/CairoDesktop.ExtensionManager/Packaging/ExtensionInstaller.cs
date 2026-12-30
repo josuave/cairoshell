@@ -235,6 +235,12 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 else
                 {
                     string file = extension.Name + ".dll";
+
+                    if (!isEnabled)
+                    {
+                        ThrowIfUsed(manifest, file);
+                    }
+
                     before = new Dictionary<string, string> { [file] = GetFolder(isEnabled) };
                     after = new Dictionary<string, string> { [file] = GetFolder(!isEnabled) };
                 }
@@ -288,6 +294,10 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 {
                     manifest.Extensions.Remove(installed);
                     after = KeepUsedFiles(manifest, disabled, before, GetLocations(manifest, disabled));
+                }
+                else if (!IsManualFileDisabled(extension.Name + ".dll"))
+                {
+                    ThrowIfUsed(manifest, extension.Name + ".dll");
                 }
 
                 using (var transaction = new FileTransaction())
@@ -688,6 +698,20 @@ namespace CairoDesktop.ExtensionManager.Packaging
             }
 
             return after;
+        }
+
+        /// <exception cref="ExtensionException">A manually added library can't be disabled or removed because extensions need it</exception>
+        private void ThrowIfUsed(ExtensionManifest manifest, string file)
+        {
+            string user = AssemblyReferences.Read(GetAssemblies(_paths.ExtensionsFolder))
+                .Where(a => !string.Equals(a.Key, file, StringComparison.OrdinalIgnoreCase) && a.Value.Contains(file, StringComparer.OrdinalIgnoreCase))
+                .Select(a => a.Key)
+                .FirstOrDefault();
+
+            if (user != null)
+            {
+                throw new ExtensionException(ExtensionError.InUse, file, manifest.FindOwners(user).FirstOrDefault()?.Name ?? Path.GetFileNameWithoutExtension(user));
+            }
         }
 
         private HashSet<string> GetLeavingAssemblies(Dictionary<string, string> before, Dictionary<string, string> after)

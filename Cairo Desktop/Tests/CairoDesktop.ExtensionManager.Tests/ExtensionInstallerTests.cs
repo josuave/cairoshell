@@ -603,6 +603,24 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Equal(new[] { "Helper.dll", "Manual.dll" }, InstalledFiles());
         }
 
+        [Fact]
+        public void KeepsManuallyAddedLibraryThatIsUsed()
+        {
+            File.WriteAllBytes(Path.Combine(_paths.ExtensionsFolder, "Manual.dll"), TestAssembly.Create("Manual", "Helper"));
+            File.WriteAllBytes(Path.Combine(_paths.ExtensionsFolder, "Helper.dll"), TestAssembly.Create("Helper"));
+
+            foreach (Action action in new Action[] { () => _installer.Remove(Find("Helper")), () => _installer.SetEnabled(Find("Helper"), false) })
+            {
+                ExtensionException e = Assert.Throws<ExtensionException>(action);
+                Assert.Equal((ExtensionError.InUse, "Helper.dll", "Manual"), (e.Error, e.Subject, e.Extension));
+                Assert.Equal(new[] { "Helper.dll", "Manual.dll" }, InstalledFiles());
+            }
+
+            _installer.Remove(Find("Manual"));
+            _installer.Remove(Find("Helper"));
+            Assert.Empty(InstalledFiles());
+        }
+
         private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new RuntimeTarget(false, 6), () => _loadedFiles);
 
         private async Task InstallPackage(ExtensionPackage package)
