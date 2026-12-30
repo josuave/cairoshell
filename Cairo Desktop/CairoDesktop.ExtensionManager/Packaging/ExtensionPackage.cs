@@ -80,18 +80,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 return null;
             }
 
-            string name = match.Groups["name"].Value;
-
-            // The name is also used for the extension's folder
-            if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.IndexOfAny(new[] { '/', '\\' }) >= 0 || name.Trim('.', ' ') != name ||
-                string.Equals(name, ExtensionPaths.DisabledFolderName, StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
             return new ExtensionPackage
             {
-                Name = name,
+                Name = match.Groups["name"].Value,
                 TargetFramework = match.Groups["framework"].Success ? match.Groups["framework"].Value : null
             };
         }

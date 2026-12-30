@@ -5,8 +5,6 @@ namespace CairoDesktop.ExtensionManager.Packaging
 {
     public class ExtensionPaths
     {
-        public const string DisabledFolderName = "Disabled";
-
         /// <summary>
         /// Folder that Cairo is installed in
         /// </summary>
@@ -18,15 +16,14 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public string SharedExtensionsFolder => Path.Combine(ApplicationFolder, "Extensions");
 
         /// <summary>
-        /// Folder for the current user's extensions. Each one that the Extension Manager installs has its own subfolder,
-        /// so that extensions can include the same files. Files can also be added to the top of the folder manually.
+        /// Folder for the current user's extensions
         /// </summary>
         public string ExtensionsFolder { get; }
 
         /// <summary>
-        /// Folder for the current user's extensions that are turned off. Cairo doesn't load extensions from it.
+        /// Folder for the current user's extensions that are turned off. Cairo doesn't load extensions from subfolders.
         /// </summary>
-        public string DisabledExtensionsFolder => Path.Combine(ExtensionsFolder, DisabledFolderName);
+        public string DisabledExtensionsFolder => Path.Combine(ExtensionsFolder, "Disabled");
 
         /// <summary>
         /// Folder for downloads that are in progress

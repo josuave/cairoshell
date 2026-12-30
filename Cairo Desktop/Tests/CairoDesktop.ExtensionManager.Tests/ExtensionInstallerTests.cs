@@ -40,8 +40,8 @@ namespace CairoDesktop.ExtensionManager.Tests
             ExtensionPackage package = Assert.Single(await _installer.FindPackagesAsync("owner/repo"));
             await InstallPackage(package);
 
-            Assert.Equal(new[] { "Example/Example.dll", "Example/Helper.dll" }, InstalledFiles());
-            Assert.Equal("6", Read("Example/Example.dll"));
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
+            Assert.Equal("6", Read("Example.dll"));
             Assert.True(_installer.IsRestartPending);
 
             ExtensionInfo extension = Assert.Single(_installer.GetExtensions());
@@ -60,7 +60,7 @@ namespace CairoDesktop.ExtensionManager.Tests
 
             await InstallPackage(Assert.Single(await _installer.FindPackagesAsync($"\"{path}\"")));
 
-            Assert.Equal("content", Read("Example/Example.dll"));
+            Assert.Equal("content", Read("Example.dll"));
             Assert.Equal(ExtensionOrigin.File, Assert.Single(_installer.GetExtensions()).Origin);
             Assert.Empty(await _installer.FindUpdatesAsync());
         }
@@ -87,8 +87,8 @@ namespace CairoDesktop.ExtensionManager.Tests
             await InstallPackage(update);
 
             Assert.Equal("v2", update.Version);
-            Assert.Equal(new[] { "Example/Example.dll", "Example/New.dll" }, InstalledFiles());
-            Assert.Equal("2", Read("Example/Example.dll"));
+            Assert.Equal(new[] { "Example.dll", "New.dll" }, InstalledFiles());
+            Assert.Equal("2", Read("Example.dll"));
             Assert.Equal("v2", Assert.Single(_installer.GetExtensions()).Version);
         }
 
@@ -114,7 +114,7 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task RemovesInstalledExtension()
         {
             await Install("v1", ("Example.dll", ""), ("Helper.dll", ""));
-            _loadedFiles.Add(Path.Combine(_paths.ExtensionsFolder, "Example", "Example.dll"));
+            _loadedFiles.Add(Path.Combine(_paths.ExtensionsFolder, "Example.dll"));
 
             _installer.Remove(Assert.Single(_installer.GetExtensions()));
 
@@ -186,7 +186,7 @@ namespace CairoDesktop.ExtensionManager.Tests
 
             await Install("v1", ("Example.dll", ""), ("CairoDesktop.Common.dll", ""));
 
-            Assert.Equal(new[] { "Example/Example.dll" }, InstalledFiles());
+            Assert.Equal(new[] { "Example.dll" }, InstalledFiles());
         }
 
         [Fact]
@@ -199,90 +199,16 @@ namespace CairoDesktop.ExtensionManager.Tests
         }
 
         [Fact]
-        public async Task ExtensionsCanIncludeTheSameFile()
+        public async Task RejectsFileOwnedByAnotherExtension()
         {
             await Install("v1", ("Example.dll", "1"), ("Helper.dll", "1"));
             _source.AddRelease("owner/other", "v1", ("Other-net6.0-windows.zip", Zip(("Other.dll", ""), ("Helper.dll", "2"))));
-            await InstallPackage(Assert.Single(await _installer.FindPackagesAsync("owner/other")));
+            ExtensionPackage other = Assert.Single(await _installer.FindPackagesAsync("owner/other"));
 
-            Assert.Equal("1", Read("Example/Helper.dll"));
-            Assert.Equal("2", Read("Other/Helper.dll"));
+            await AssertError(ExtensionError.FileConflict, () => InstallPackage(other));
 
-            _installer.SetEnabled(_installer.GetExtensions().Single(e => e.Name == "Example"), false);
-            Assert.Equal(new[] { "Other/Helper.dll", "Other/Other.dll" }, InstalledFiles());
-
-            _installer.Remove(_installer.GetExtensions().Single(e => e.Name == "Example"));
-            Assert.Equal(new[] { "Other/Helper.dll", "Other/Other.dll" }, InstalledFiles());
-            Assert.Empty(DisabledFiles());
-        }
-
-        [Fact]
-        public async Task RejectsPackageWithTheSameFileTwice()
-        {
-            await AssertError(ExtensionError.FileConflict, () => Install("v1", ("Example.dll", ""), ("x64/Helper.dll", ""), ("x86/Helper.dll", "")));
-
-            Assert.Empty(InstalledFiles());
-        }
-
-        [Fact]
-        public async Task ReplacesManuallyAddedCopy()
-        {
-            string manual = Path.Combine(_paths.ExtensionsFolder, "Example.dll");
-            File.WriteAllText(manual, "");
-            _loadedFiles.Add(manual);
-
-            await Install("v1", ("Example.dll", "1"));
-
-            Assert.Equal(new[] { "Example/Example.dll" }, InstalledFiles());
-
-            _installer.Remove(Assert.Single(_installer.GetExtensions()));
-            Assert.Equal(ExtensionState.PendingRemoval, Assert.Single(_installer.GetExtensions()).State);
-        }
-
-        [Fact]
-        public async Task MovesExtensionInstalledAtTopOfFolderWhenUpdating()
-        {
-            File.WriteAllText(Path.Combine(_paths.ExtensionsFolder, "Example.dll"), "");
-            File.WriteAllText(Path.Combine(_paths.ExtensionsFolder, "Helper.dll"), "");
-            var manifest = new ExtensionManifest();
-            manifest.Extensions.Add(new InstalledExtension { Name = "Example", Version = "v1", Owner = "owner", Repo = "repo", Files = { "Example.dll", "Helper.dll" } });
-            manifest.Save(_paths.ManifestFile);
-            Assert.Equal("v1", Assert.Single(_installer.GetExtensions()).Version);
-
-            await Install("v2", ("Example.dll", "2"));
-
-            Assert.Equal(new[] { "Example/Example.dll" }, InstalledFiles());
-        }
-
-        [Fact]
-        public void ManagesManuallyAddedFolder()
-        {
-            string folder = Path.Combine(_paths.ExtensionsFolder, "Manual");
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(Path.Combine(folder, "Manual.dll"), "");
-            File.WriteAllText(Path.Combine(folder, "Helper.dll"), "");
-
-            ExtensionInfo extension = Assert.Single(_installer.GetExtensions());
-            Assert.Equal(ExtensionOrigin.Manual, extension.Origin);
-
-            _installer.SetEnabled(extension, false);
-            Assert.False(Directory.Exists(folder));
-            Assert.Equal(new[] { "Manual/Helper.dll", "Manual/Manual.dll" }, DisabledFiles());
-
-            _installer.Remove(Assert.Single(_installer.GetExtensions()));
-            Assert.Empty(DisabledFiles());
-        }
-
-        [Theory]
-        [InlineData("..zip")]
-        [InlineData("...zip")]
-        [InlineData("Disabled.zip")]
-        [InlineData("..\\Example.zip")]
-        public async Task RejectsNameThatIsNotSuitableForFolder(string fileName)
-        {
-            _source.AddRelease("owner/repo", "v1", (fileName.Replace(".zip", "-net6.0-windows.zip"), Zip(("Example.dll", ""))), (fileName.Replace(".zip", ".dll"), new byte[0]));
-
-            await AssertError(ExtensionError.NoExtensionInPackage, () => _installer.FindPackagesAsync("owner/repo"));
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
+            Assert.Equal("1", Read("Helper.dll"));
         }
 
         [Fact]
@@ -296,8 +222,8 @@ namespace CairoDesktop.ExtensionManager.Tests
             Directory.CreateDirectory(_paths.ManifestFile + ".tmp");
             await Assert.ThrowsAnyAsync<Exception>(() => InstallPackage(update));
 
-            Assert.Equal(new[] { "Example/Example.dll", "Example/Old.dll" }, InstalledFiles());
-            Assert.Equal("1", Read("Example/Example.dll"));
+            Assert.Equal(new[] { "Example.dll", "Old.dll" }, InstalledFiles());
+            Assert.Equal("1", Read("Example.dll"));
             Assert.Equal("v1", Assert.Single(_installer.GetExtensions()).Version);
         }
 
@@ -306,7 +232,7 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             await Install("v1", ("../../Example.dll", ""), (@"..\..\Helper.dll", ""), ("folder/..", ""));
 
-            Assert.Equal(new[] { "Example/Example.dll", "Example/Helper.dll" }, InstalledFiles());
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
             Assert.Empty(Directory.GetFiles(_root));
         }
 
@@ -370,13 +296,13 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task DisablesAndEnablesLoadedExtension()
         {
             await Install("v1", ("Example.dll", ""), ("Helper.dll", ""));
-            _loadedFiles.Add(Path.Combine(_paths.ExtensionsFolder, "Example", "Example.dll"));
+            _loadedFiles.Add(Path.Combine(_paths.ExtensionsFolder, "Example.dll"));
             ExtensionInstaller installer = CreateInstaller();
 
             installer.SetEnabled(Assert.Single(installer.GetExtensions()), false);
 
             Assert.Empty(InstalledFiles());
-            Assert.Equal(new[] { "Example/Example.dll", "Example/Helper.dll" }, DisabledFiles());
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, DisabledFiles());
             ExtensionInfo disabled = Assert.Single(installer.GetExtensions());
             Assert.Equal(ExtensionState.PendingDisable, disabled.State);
             Assert.False(disabled.IsEnabled);
@@ -384,7 +310,7 @@ namespace CairoDesktop.ExtensionManager.Tests
 
             installer.SetEnabled(disabled, true);
 
-            Assert.Equal(new[] { "Example/Example.dll", "Example/Helper.dll" }, InstalledFiles());
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
             Assert.Equal(ExtensionState.Loaded, Assert.Single(installer.GetExtensions()).State);
             Assert.False(installer.IsRestartPending);
         }
@@ -414,7 +340,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             await Install("v2", ("Example.dll", "2"));
 
             Assert.Empty(InstalledFiles());
-            Assert.Equal(new[] { "Example/Example.dll" }, DisabledFiles());
+            Assert.Equal(new[] { "Example.dll" }, DisabledFiles());
             ExtensionInfo extension = Assert.Single(_installer.GetExtensions());
             Assert.Equal("v2", extension.Version);
             Assert.Equal(ExtensionState.Disabled, extension.State);
@@ -438,11 +364,11 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task KeepsExtensionTogetherWhenDisablingFails()
         {
             await Install("v1", ("Example.dll", ""), ("Helper.dll", ""));
-            Directory.CreateDirectory(Path.Combine(_paths.DisabledExtensionsFolder, "Example", "Helper.dll"));
+            Directory.CreateDirectory(Path.Combine(_paths.DisabledExtensionsFolder, "Helper.dll"));
 
             Assert.ThrowsAny<Exception>(() => _installer.SetEnabled(Assert.Single(_installer.GetExtensions()), false));
 
-            Assert.Equal(new[] { "Example/Example.dll", "Example/Helper.dll" }, InstalledFiles());
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
         }
 
         [Fact]
@@ -471,7 +397,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             await _installer.InstallAsync(package, path);
         }
 
-        private string[] DisabledFiles() => FilesIn(_paths.DisabledExtensionsFolder);
+        private string[] DisabledFiles() => Directory.GetFiles(_paths.DisabledExtensionsFolder).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 
         private async Task Install(string version, params (string, string)[] files)
         {
@@ -479,10 +405,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             await InstallPackage(Assert.Single(await _installer.FindPackagesAsync("owner/repo")));
         }
 
-        private string[] InstalledFiles() => FilesIn(_paths.ExtensionsFolder).Where(f => !f.StartsWith("Disabled/")).ToArray();
-
-        private static string[] FilesIn(string folder) => Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
-            .Select(f => Path.GetRelativePath(folder, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        private string[] InstalledFiles() => Directory.GetFiles(_paths.ExtensionsFolder).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 
         private string Read(string file)
         {
