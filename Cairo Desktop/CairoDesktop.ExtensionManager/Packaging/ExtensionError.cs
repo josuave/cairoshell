@@ -11,6 +11,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         NoExtensionInPackage,
         IncludedWithCairo,
         FileConflict,
+        AddedManually,
         RateLimited,
         NetworkFailure,
         CorruptDownload

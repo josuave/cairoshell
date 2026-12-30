@@ -381,6 +381,49 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Empty(InstalledFiles());
         }
 
+        [Fact]
+        public async Task DoesNotReplaceManuallyAddedFileWhenInstalling()
+        {
+            string manual = Path.Combine(_paths.ExtensionsFolder, "Helper.dll");
+            File.WriteAllText(manual, "manual");
+
+            await AssertError(ExtensionError.AddedManually, () => Install("v1", ("Example.dll", ""), ("Helper.dll", "")));
+
+            Assert.Equal(new[] { "Helper.dll" }, InstalledFiles());
+            Assert.Equal("manual", File.ReadAllText(manual));
+        }
+
+        [Fact]
+        public async Task DoesNotReplaceManuallyAddedFileWhenUpdating()
+        {
+            string manual = Path.Combine(_paths.ExtensionsFolder, "Helper.dll");
+            await Install("v1", ("Example.dll", "1"));
+            File.WriteAllText(manual, "manual");
+
+            await AssertError(ExtensionError.AddedManually, () => Install("v2", ("Example.dll", "2"), ("Helper.dll", "")));
+
+            Assert.Equal("1", Read("Example.dll"));
+            Assert.Equal("manual", File.ReadAllText(manual));
+        }
+
+        [Fact]
+        public async Task KeepsManuallyAddedFileThatDisabledExtensionAlsoHas()
+        {
+            string manual = Path.Combine(_paths.ExtensionsFolder, "Helper.dll");
+            await Install("v1", ("Example.dll", ""), ("Helper.dll", ""));
+            _installer.SetEnabled(Find("Example"), false);
+            File.WriteAllText(manual, "manual");
+
+            Assert.False(Find("Example").IsEnabled);
+            Assert.Equal(ExtensionOrigin.Manual, Find("Helper").Origin);
+            await AssertError(ExtensionError.AddedManually, () => Task.Run(() => _installer.SetEnabled(Find("Example"), true)));
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, DisabledFiles());
+
+            _installer.Remove(Find("Example"));
+            Assert.Empty(DisabledFiles());
+            Assert.Equal("manual", File.ReadAllText(manual));
+        }
+
         private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new RuntimeTarget(false, 6), () => _loadedFiles);
 
         private async Task InstallPackage(ExtensionPackage package)
@@ -396,6 +439,8 @@ namespace CairoDesktop.ExtensionManager.Tests
 
             await _installer.InstallAsync(package, path);
         }
+
+        private ExtensionInfo Find(string name) => _installer.GetExtensions().Single(e => e.Name == name);
 
         private string[] DisabledFiles() => Directory.GetFiles(_paths.DisabledExtensionsFolder).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 
