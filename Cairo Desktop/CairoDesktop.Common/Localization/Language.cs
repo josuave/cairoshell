@@ -374,6 +374,7 @@ namespace CairoDesktop.Common.Localization
             { "sExtensionManager_ErrorFileConflict", "Unable to install because more than one folder in the package contains {0}." },
             { "sExtensionManager_ErrorVersionConflict", "Unable to install because {2} uses a different version of {0}." },
             { "sExtensionManager_ErrorMissingFile", "{2} needs {0}, which is missing." },
+            { "sExtensionManager_ErrorInUse", "{0} is used by {2}. Disable or remove {2} first." },
             { "sExtensionManager_ErrorAddedManually", "{0} was added to the extensions folder manually. Remove it first, then try again." },
             { "sExtensionManager_ErrorRateLimited", "GitHub is receiving too many requests from your network. Try again later." },
             { "sExtensionManager_ErrorNetworkFailure", "The connection to GitHub failed: {0}." },

@@ -556,6 +556,53 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Equal(new[] { "Other.dll" }, DisabledFiles());
         }
 
+        [Fact]
+        public async Task KeepsAssemblyThatAnotherExtensionUses()
+        {
+            await InstallAssemblies("Example", TestAssembly.Create("Example"), TestAssembly.Create("Helper", "Nested"), TestAssembly.Create("Nested"), TestAssembly.Create("Unused"));
+            await InstallAssemblies("Other", TestAssembly.Create("Other", "Helper"));
+
+            _installer.SetEnabled(Find("Example"), false);
+            Assert.Equal(new[] { "Example.dll", "Unused.dll" }, DisabledFiles());
+            Assert.Equal(new[] { "Helper.dll", "Nested.dll", "Other.dll" }, InstalledFiles());
+            Assert.False(Find("Example").IsEnabled);
+
+            _installer.SetEnabled(Find("Example"), true);
+            Assert.Equal(new[] { "Example.dll", "Helper.dll", "Nested.dll", "Other.dll", "Unused.dll" }, InstalledFiles());
+
+            _installer.Remove(Find("Example"));
+            Assert.Equal(new[] { "Helper.dll", "Nested.dll", "Other.dll" }, InstalledFiles());
+            Assert.Equal(new[] { "Other" }, _installer.GetExtensions().Where(e => e.State != ExtensionState.PendingRemoval).Select(e => e.Name));
+
+            _installer.Remove(Find("Other"));
+            Assert.Empty(InstalledFiles());
+        }
+
+        [Fact]
+        public async Task KeepsAssemblyThatAnotherExtensionUsesWhenUpdating()
+        {
+            await InstallAssemblies("Example", TestAssembly.Create("Example"), TestAssembly.Create("Helper"), TestAssembly.Create("Unused"));
+            await InstallAssemblies("Other", TestAssembly.Create("Other", "Helper"));
+
+            await InstallAssemblies("Example", TestAssembly.Create("Example"));
+
+            Assert.Equal(new[] { "Example.dll", "Helper.dll", "Other.dll" }, InstalledFiles());
+        }
+
+        [Fact]
+        public async Task KeepsAssemblyThatManuallyAddedExtensionUses()
+        {
+            await InstallAssemblies("Example", TestAssembly.Create("Example"), TestAssembly.Create("Helper"));
+            File.WriteAllBytes(Path.Combine(_paths.ExtensionsFolder, "Manual.dll"), TestAssembly.Create("Manual", "Helper"));
+
+            ExtensionException e = Assert.Throws<ExtensionException>(() => _installer.SetEnabled(Find("Example"), false));
+            Assert.Equal((ExtensionError.InUse, "Helper.dll", "Manual"), (e.Error, e.Subject, e.Extension));
+            Assert.Equal(new[] { "Example.dll", "Helper.dll", "Manual.dll" }, InstalledFiles());
+
+            _installer.Remove(Find("Example"));
+            Assert.Equal(new[] { "Helper.dll", "Manual.dll" }, InstalledFiles());
+        }
+
         private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new RuntimeTarget(false, 6), () => _loadedFiles);
 
         private async Task InstallPackage(ExtensionPackage package)

@@ -226,6 +226,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     }
 
                     after = GetLocations(manifest, disabled);
+
+                    if (!isEnabled)
+                    {
+                        after = KeepUsedFiles(manifest, disabled, before, after);
+                    }
                 }
                 else
                 {
@@ -243,6 +248,12 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 using (var transaction = new FileTransaction())
                 {
                     MoveFiles(transaction, before, after);
+
+                    if (manifest.Find(extension.Name) != null)
+                    {
+                        manifest.Save(_paths.ManifestFile);
+                    }
+
                     transaction.Commit();
                 }
 
@@ -271,12 +282,19 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 HashSet<string> disabled = GetDisabledExtensions(manifest);
                 Dictionary<string, string> before = GetLocations(manifest, disabled);
 
+                Dictionary<string, string> after = null;
+
+                if (installed != null)
+                {
+                    manifest.Extensions.Remove(installed);
+                    after = KeepUsedFiles(manifest, disabled, before, GetLocations(manifest, disabled));
+                }
+
                 using (var transaction = new FileTransaction())
                 {
                     if (installed != null)
                     {
-                        manifest.Extensions.Remove(installed);
-                        MoveFiles(transaction, before, GetLocations(manifest, disabled));
+                        MoveFiles(transaction, before, after);
                         manifest.Save(_paths.ManifestFile);
                     }
                     else
@@ -460,11 +478,12 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     Version = package.Version,
                     Owner = package.Repository?.Owner,
                     Repo = package.Repository?.Name,
-                    Files = files
+                    Files = files.ToList()
                 });
 
                 Dictionary<string, string> after = GetLocations(manifest, disabled);
                 Directory.CreateDirectory(_paths.ExtensionsFolder);
+                after = KeepUsedFiles(manifest, disabled, before, after, files.Select(f => Path.Combine(sourceFolder, f)));
 
                 if (!disabled.Contains(package.Name))
                 {
@@ -618,6 +637,86 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     transaction.Move(source, Path.Combine(folder, file));
                 }
             }
+        }
+
+        /// <summary>
+        /// Keeps assemblies that would be removed or disabled if other extensions need them. They then belong to those extensions.
+        /// </summary>
+        /// <param name="manifest">Includes the changes being made</param>
+        /// <param name="before">Current locations. Files that are no longer managed, but have to stay, are left out.</param>
+        /// <param name="newFiles">Paths of files that are being installed</param>
+        /// <returns>The locations of files after the change</returns>
+        /// <exception cref="ExtensionException">An assembly can't be disabled because a manually added one needs it</exception>
+        private Dictionary<string, string> KeepUsedFiles(ExtensionManifest manifest, HashSet<string> disabledExtensions, Dictionary<string, string> before,
+            Dictionary<string, string> after, IEnumerable<string> newFiles = null)
+        {
+            HashSet<string> leaving = GetLeavingAssemblies(before, after);
+
+            if (leaving.Count == 0)
+            {
+                return after;
+            }
+
+            Dictionary<string, string> paths = GetAssemblies(_paths.ExtensionsFolder).ToDictionary(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
+
+            foreach (string path in (newFiles ?? Enumerable.Empty<string>()).Where(IsAssembly))
+            {
+                paths[Path.GetFileName(path)] = path;
+            }
+
+            Dictionary<string, string[]> references = AssemblyReferences.Read(paths.Values);
+
+            foreach (InstalledExtension extension in manifest.Extensions.Where(e => !disabledExtensions.Contains(e.Name)))
+            {
+                extension.Files.AddRange(FindUsedFiles(extension.Files, references).Where(leaving.Contains).Except(extension.Files, StringComparer.OrdinalIgnoreCase).ToList());
+            }
+
+            after = GetLocations(manifest, disabledExtensions);
+            leaving = GetLeavingAssemblies(before, after);
+
+            foreach (string manualFile in paths.Keys.Where(f => !before.ContainsKey(f) && !after.ContainsKey(f)).ToList())
+            {
+                foreach (string file in FindUsedFiles(new[] { manualFile }, references).Where(leaving.Contains))
+                {
+                    if (after.ContainsKey(file))
+                    {
+                        throw new ExtensionException(ExtensionError.InUse, file, Path.GetFileNameWithoutExtension(manualFile));
+                    }
+
+                    before.Remove(file);
+                }
+            }
+
+            return after;
+        }
+
+        private HashSet<string> GetLeavingAssemblies(Dictionary<string, string> before, Dictionary<string, string> after)
+        {
+            return new HashSet<string>(before
+                .Where(l => IsAssembly(l.Key) && l.Value == _paths.ExtensionsFolder && (!after.TryGetValue(l.Key, out string folder) || folder != l.Value))
+                .Select(l => l.Key), StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Finds everything that assemblies reference, directly or through others
+        /// </summary>
+        private static HashSet<string> FindUsedFiles(IEnumerable<string> files, Dictionary<string, string[]> references)
+        {
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var remaining = new Queue<string>(files);
+
+            while (remaining.Count > 0)
+            {
+                if (references.TryGetValue(remaining.Dequeue(), out string[] fileReferences))
+                {
+                    foreach (string reference in fileReferences.Where(used.Add))
+                    {
+                        remaining.Enqueue(reference);
+                    }
+                }
+            }
+
+            return used;
         }
 
         /// <exception cref="ExtensionException">
