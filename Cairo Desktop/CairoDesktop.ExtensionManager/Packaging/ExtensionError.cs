@@ -11,6 +11,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         NoExtensionInPackage,
         IncludedWithCairo,
         FileConflict,
+        VersionConflict,
         AddedManually,
         RateLimited,
         NetworkFailure,
@@ -30,11 +31,24 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// </summary>
         public string Subject { get; }
 
+        /// <summary>
+        /// The other extension that is involved, if any
+        /// </summary>
+        public string Extension { get; }
+
         public ExtensionException(ExtensionError error, string subject = null, Exception innerException = null)
             : base($"{error}: {subject ?? innerException?.Message}", innerException)
         {
             Error = error;
             Subject = subject;
+        }
+
+        public ExtensionException(ExtensionError error, string subject, string extension)
+            : base($"{error}: {subject} ({extension})")
+        {
+            Error = error;
+            Subject = subject;
+            Extension = extension;
         }
     }
 }

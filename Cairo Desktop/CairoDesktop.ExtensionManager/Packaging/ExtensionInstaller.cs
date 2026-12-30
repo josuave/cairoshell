@@ -94,11 +94,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
                         Version = repository != null ? extension.Version : null,
                         Repository = repository,
                         Origin = repository != null ? ExtensionOrigin.GitHub : ExtensionOrigin.File,
-                        State = GetState(extension.Name, extension.Files, IsDisabled(extension), loadedFiles)
+                        State = GetState(extension.Name, GetOwnFiles(manifest, extension), IsDisabled(manifest, extension.Name), loadedFiles)
                     });
                 }
 
-                Dictionary<string, string> locations = GetLocations(manifest);
+                Dictionary<string, string> locations = GetLocations(manifest, GetDisabledExtensions(manifest));
                 IEnumerable<string> manualFiles = GetAssemblies(_paths.ExtensionsFolder).Concat(GetAssemblies(_paths.DisabledExtensionsFolder))
                     .Where(f => !locations.TryGetValue(Path.GetFileName(f), out string folder) || folder != Path.GetDirectoryName(f))
                     .Select(Path.GetFileName)
@@ -208,25 +208,35 @@ namespace CairoDesktop.ExtensionManager.Packaging
             lock (_lock)
             {
                 ExtensionManifest manifest = ExtensionManifest.Load(_paths.ManifestFile);
-                IReadOnlyList<string> files = GetFiles(manifest, extension.Name);
 
                 if (IsDisabled(manifest, extension.Name) != isEnabled)
                 {
                     return;
                 }
 
-                string source = isEnabled ? _paths.DisabledExtensionsFolder : _paths.ExtensionsFolder;
-                string destination = isEnabled ? _paths.ExtensionsFolder : _paths.DisabledExtensionsFolder;
-                Directory.CreateDirectory(destination);
+                HashSet<string> disabled = GetDisabledExtensions(manifest);
+                Dictionary<string, string> before = GetLocations(manifest, disabled);
+                Dictionary<string, string> after;
+
+                if (manifest.Find(extension.Name) != null)
+                {
+                    if (!disabled.Remove(extension.Name))
+                    {
+                        disabled.Add(extension.Name);
+                    }
+
+                    after = GetLocations(manifest, disabled);
+                }
+                else
+                {
+                    string file = extension.Name + ".dll";
+                    before = new Dictionary<string, string> { [file] = GetFolder(isEnabled) };
+                    after = new Dictionary<string, string> { [file] = GetFolder(!isEnabled) };
+                }
 
                 using (var transaction = new FileTransaction())
                 {
-                    foreach (string file in files.Where(f => File.Exists(Path.Combine(source, f))))
-                    {
-                        ThrowIfExists(destination, file);
-                        transaction.Move(Path.Combine(source, file), Path.Combine(destination, file));
-                    }
-
+                    MoveFiles(transaction, before, after);
                     transaction.Commit();
                 }
 
@@ -251,20 +261,22 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 ExtensionManifest manifest = ExtensionManifest.Load(_paths.ManifestFile);
                 InstalledExtension installed = manifest.Find(extension.Name);
 
-                IReadOnlyList<string> files = GetFiles(manifest, extension.Name);
-                string folder = GetFolder(IsDisabled(manifest, extension.Name));
+                IReadOnlyList<string> files = installed != null ? GetOwnFiles(manifest, installed) : new[] { extension.Name + ".dll" };
+                HashSet<string> disabled = GetDisabledExtensions(manifest);
+                Dictionary<string, string> before = GetLocations(manifest, disabled);
 
                 using (var transaction = new FileTransaction())
                 {
-                    foreach (string file in files)
-                    {
-                        transaction.Remove(Path.Combine(folder, file));
-                    }
-
                     if (installed != null)
                     {
                         manifest.Extensions.Remove(installed);
+                        MoveFiles(transaction, before, GetLocations(manifest, disabled));
                         manifest.Save(_paths.ManifestFile);
+                    }
+                    else
+                    {
+                        string file = extension.Name + ".dll";
+                        transaction.Remove(Path.Combine(GetFolder(IsManualFileDisabled(file)), file));
                     }
 
                     transaction.Commit();
@@ -428,47 +440,55 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 ExtensionManifest manifest = ExtensionManifest.Load(_paths.ManifestFile);
                 InstalledExtension previous = manifest.Find(package.Name);
 
-                string conflict = files.FirstOrDefault(f => manifest.FindOwner(f) is InstalledExtension owner && owner != previous);
-                if (conflict != null)
+                HashSet<string> disabled = GetDisabledExtensions(manifest);
+                Dictionary<string, string> before = GetLocations(manifest, disabled);
+
+                if (previous != null)
                 {
-                    throw new ExtensionException(ExtensionError.FileConflict, conflict);
+                    manifest.Extensions.Remove(previous);
                 }
 
-                string folder = GetFolder(previous != null && IsDisabled(previous));
-                Directory.CreateDirectory(folder);
+                manifest.Extensions.Add(new InstalledExtension
+                {
+                    Name = package.Name,
+                    Version = package.Version,
+                    Owner = package.Repository?.Owner,
+                    Repo = package.Repository?.Name,
+                    Files = files
+                });
+
+                Dictionary<string, string> after = GetLocations(manifest, disabled);
+                Directory.CreateDirectory(_paths.ExtensionsFolder);
 
                 using (var transaction = new FileTransaction())
                 {
+                    MoveFiles(transaction, before, after);
+
                     foreach (string file in files)
                     {
-                        if (previous == null || !previous.Files.Contains(file, StringComparer.OrdinalIgnoreCase))
+                        string source = Path.Combine(sourceFolder, file);
+                        string destination = Path.Combine(after[file], file);
+                        InstalledExtension otherOwner = manifest.FindOwners(file).FirstOrDefault(e => e.Name != package.Name);
+
+                        if (otherOwner != null && File.Exists(destination))
                         {
-                            ThrowIfExists(folder, file);
+                            if (!HasSameContent(source, destination))
+                            {
+                                throw new ExtensionException(ExtensionError.VersionConflict, file, otherOwner.Name);
+                            }
+
+                            continue;
                         }
 
-                        transaction.Replace(Path.Combine(sourceFolder, file), Path.Combine(folder, file));
-                    }
-
-                    if (previous != null)
-                    {
-                        foreach (string file in previous.Files.Except(files, StringComparer.OrdinalIgnoreCase))
+                        if (!before.ContainsKey(file))
                         {
-                            transaction.Remove(Path.Combine(folder, file));
+                            ThrowIfExists(after[file], file);
                         }
 
-                        manifest.Extensions.Remove(previous);
+                        transaction.Replace(source, destination);
                     }
 
-                    manifest.Extensions.Add(new InstalledExtension
-                    {
-                        Name = package.Name,
-                        Version = package.Version,
-                        Owner = package.Repository?.Owner,
-                        Repo = package.Repository?.Name,
-                        Files = files
-                    });
                     manifest.Save(_paths.ManifestFile);
-
                     transaction.Commit();
                 }
 
@@ -504,11 +524,6 @@ namespace CairoDesktop.ExtensionManager.Packaging
             return _pendingToggles.Contains(name) ? ExtensionState.PendingEnable : ExtensionState.NotLoaded;
         }
 
-        private static IReadOnlyList<string> GetFiles(ExtensionManifest manifest, string extensionName)
-        {
-            return manifest.Find(extensionName)?.Files ?? new List<string> { extensionName + ".dll" };
-        }
-
         private bool IsLoaded(IEnumerable<string> files, HashSet<string> loadedFiles)
         {
             // Files are always loaded from here, even if they have been moved since
@@ -517,13 +532,28 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private bool IsDisabled(ExtensionManifest manifest, string extensionName)
         {
-            return manifest.Find(extensionName) is InstalledExtension installed ? IsDisabled(installed) : IsManualFileDisabled(extensionName + ".dll");
+            return manifest.Find(extensionName) is InstalledExtension installed ? IsDisabled(manifest, installed) : IsManualFileDisabled(extensionName + ".dll");
         }
 
-        private bool IsDisabled(InstalledExtension extension)
+        private bool IsDisabled(ExtensionManifest manifest, InstalledExtension extension)
         {
             // A file with the same name could have been added to the other folder manually since
-            return extension.Files.Any(f => File.Exists(Path.Combine(_paths.DisabledExtensionsFolder, f)));
+            return GetOwnFiles(manifest, extension).Any(f => File.Exists(Path.Combine(_paths.DisabledExtensionsFolder, f)));
+        }
+
+        /// <summary>
+        /// Gets the files that show whether an extension is loaded or disabled. Files that it shares with others don't,
+        /// because they are used for as long as any of the extensions are enabled.
+        /// </summary>
+        private static IReadOnlyList<string> GetOwnFiles(ExtensionManifest manifest, InstalledExtension extension)
+        {
+            List<string> ownFiles = extension.Files.Where(f => manifest.FindOwners(f).Count() == 1).ToList();
+            return ownFiles.Count > 0 ? ownFiles : extension.Files;
+        }
+
+        private HashSet<string> GetDisabledExtensions(ExtensionManifest manifest)
+        {
+            return new HashSet<string>(manifest.Extensions.Where(e => IsDisabled(manifest, e)).Select(e => e.Name), StringComparer.OrdinalIgnoreCase);
         }
 
         private bool IsManualFileDisabled(string file)
@@ -534,23 +564,54 @@ namespace CairoDesktop.ExtensionManager.Packaging
         private string GetFolder(bool isDisabled) => isDisabled ? _paths.DisabledExtensionsFolder : _paths.ExtensionsFolder;
 
         /// <summary>
-        /// Gets the folder that each file installed by the Extension Manager is in
+        /// Gets the folder that each file installed by the Extension Manager belongs in
         /// </summary>
-        private Dictionary<string, string> GetLocations(ExtensionManifest manifest)
+        private Dictionary<string, string> GetLocations(ExtensionManifest manifest, HashSet<string> disabledExtensions)
         {
             var locations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (InstalledExtension extension in manifest.Extensions)
             {
-                string folder = GetFolder(IsDisabled(extension));
+                bool isDisabled = disabledExtensions.Contains(extension.Name);
 
                 foreach (string file in extension.Files)
                 {
-                    locations[file] = folder;
+                    if (!isDisabled || !locations.ContainsKey(file))
+                    {
+                        locations[file] = GetFolder(isDisabled);
+                    }
                 }
             }
 
             return locations;
+        }
+
+        /// <summary>
+        /// Moves files that belong in a different folder than before, and removes those that no longer belong in any
+        /// </summary>
+        private static void MoveFiles(FileTransaction transaction, Dictionary<string, string> before, Dictionary<string, string> after)
+        {
+            foreach (KeyValuePair<string, string> location in before)
+            {
+                string file = location.Key;
+                string source = Path.Combine(location.Value, file);
+
+                if (!after.TryGetValue(file, out string folder))
+                {
+                    transaction.Remove(source);
+                }
+                else if (folder != location.Value && File.Exists(source))
+                {
+                    ThrowIfExists(folder, file);
+                    Directory.CreateDirectory(folder);
+                    transaction.Move(source, Path.Combine(folder, file));
+                }
+            }
+        }
+
+        private static bool HasSameContent(string path, string otherPath)
+        {
+            return new FileInfo(path).Length == new FileInfo(otherPath).Length && File.ReadAllBytes(path).SequenceEqual(File.ReadAllBytes(otherPath));
         }
 
         /// <exception cref="ExtensionException">Replacing the file would lose one that the Extension Manager didn't install</exception>

@@ -25,7 +25,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public string Repo { get; set; }
 
         /// <summary>
-        /// Names of the files in the Extensions folder that belong to the extension
+        /// Names of the files in the Extensions folder that belong to the extension. Others may have the same files.
         /// </summary>
         public List<string> Files { get; set; } = new List<string>();
 
