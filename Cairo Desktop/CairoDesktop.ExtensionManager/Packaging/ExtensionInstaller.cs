@@ -234,6 +234,12 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     after = new Dictionary<string, string> { [file] = GetFolder(!isEnabled) };
                 }
 
+                if (isEnabled)
+                {
+                    IEnumerable<string> files = manifest.Find(extension.Name)?.Files ?? before.Keys.ToList();
+                    ThrowIfIncomplete(extension.Name, files.Where(before.ContainsKey).Select(f => Path.Combine(before[f], f)), before, after);
+                }
+
                 using (var transaction = new FileTransaction())
                 {
                     MoveFiles(transaction, before, after);
@@ -460,6 +466,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 Dictionary<string, string> after = GetLocations(manifest, disabled);
                 Directory.CreateDirectory(_paths.ExtensionsFolder);
 
+                if (!disabled.Contains(package.Name))
+                {
+                    ThrowIfIncomplete(package.Name, files.Select(f => Path.Combine(sourceFolder, f)), before, after);
+                }
+
                 using (var transaction = new FileTransaction())
                 {
                     MoveFiles(transaction, before, after);
@@ -605,6 +616,30 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     ThrowIfExists(folder, file);
                     Directory.CreateDirectory(folder);
                     transaction.Move(source, Path.Combine(folder, file));
+                }
+            }
+        }
+
+        /// <exception cref="ExtensionException">
+        /// The extension needs an assembly that won't be there. Cairo would then be unable to load any of the user's extensions.
+        /// </exception>
+        private void ThrowIfIncomplete(string extensionName, IEnumerable<string> paths, Dictionary<string, string> before, Dictionary<string, string> after)
+        {
+            var available = new HashSet<string>(after.Where(l => l.Value == _paths.ExtensionsFolder).Select(l => l.Key), StringComparer.OrdinalIgnoreCase);
+            available.UnionWith(GetAssemblies(_paths.ExtensionsFolder).Select(Path.GetFileName).Where(f => !before.TryGetValue(f, out string folder) || folder != _paths.ExtensionsFolder));
+
+            foreach (KeyValuePair<string, string[]> assembly in AssemblyReferences.Read(paths.Where(IsAssembly)))
+            {
+                // Libraries can have references that they don't need, so only check the extension's own assemblies
+                bool isLibrary = !string.Equals(assembly.Key, extensionName + ".dll", StringComparison.OrdinalIgnoreCase) &&
+                    !assembly.Value.Any(r => r.StartsWith("CairoDesktop.", StringComparison.OrdinalIgnoreCase));
+
+                string missing = isLibrary ? null : assembly.Value.FirstOrDefault(r =>
+                    !available.Contains(r) && !IsIncludedWithCairo(r) && !AssemblyReferences.IsProvidedByRuntime(r));
+
+                if (missing != null)
+                {
+                    throw new ExtensionException(ExtensionError.MissingFile, missing, extensionName);
                 }
             }
         }

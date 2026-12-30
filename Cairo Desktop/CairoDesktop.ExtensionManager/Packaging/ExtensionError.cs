@@ -12,6 +12,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         IncludedWithCairo,
         FileConflict,
         VersionConflict,
+        MissingFile,
         AddedManually,
         RateLimited,
         NetworkFailure,

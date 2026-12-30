@@ -41,6 +41,9 @@ namespace CairoDesktop.ExtensionManager
                 case ExtensionError.VersionConflict:
                     message = DisplayString.sExtensionManager_ErrorVersionConflict;
                     break;
+                case ExtensionError.MissingFile:
+                    message = DisplayString.sExtensionManager_ErrorMissingFile;
+                    break;
                 case ExtensionError.AddedManually:
                     message = DisplayString.sExtensionManager_ErrorAddedManually;
                     break;

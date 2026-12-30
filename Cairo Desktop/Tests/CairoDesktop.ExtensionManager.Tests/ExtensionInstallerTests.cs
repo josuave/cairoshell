@@ -515,6 +515,47 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Equal(new[] { "Example.dll" }, InstalledFiles());
         }
 
+        [Fact]
+        public async Task RejectsExtensionWithMissingAssembly()
+        {
+            await AssertError(ExtensionError.MissingFile, () => InstallAssemblies("Example", TestAssembly.Create("Example", "Helper")));
+            Assert.Empty(InstalledFiles());
+
+            await InstallAssemblies("Example", TestAssembly.Create("Example", "Helper"), TestAssembly.Create("Helper"));
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
+        }
+
+        [Fact]
+        public async Task CanUseAssemblyIncludedWithCairo()
+        {
+            File.WriteAllText(Path.Combine(_paths.ApplicationFolder, "CairoDesktop.Common.dll"), "");
+
+            await InstallAssemblies("Example", TestAssembly.Create("Example", "CairoDesktop.Common"));
+
+            Assert.Equal(new[] { "Example.dll" }, InstalledFiles());
+        }
+
+        [Fact]
+        public async Task IgnoresMissingReferencesOfLibraries()
+        {
+            await InstallAssemblies("Example", TestAssembly.Create("Example", "Helper"), TestAssembly.Create("Helper", "Optional"));
+
+            Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
+        }
+
+        [Fact]
+        public async Task DoesNotEnableExtensionWithMissingAssembly()
+        {
+            await InstallAssemblies("Example", TestAssembly.Create("Example"), TestAssembly.Create("Helper"));
+            await InstallAssemblies("Other", TestAssembly.Create("Other", "Helper"));
+            _installer.SetEnabled(Find("Other"), false);
+            _installer.Remove(Find("Example"));
+
+            await AssertError(ExtensionError.MissingFile, () => Task.Run(() => _installer.SetEnabled(Find("Other"), true)));
+
+            Assert.Equal(new[] { "Other.dll" }, DisabledFiles());
+        }
+
         private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new RuntimeTarget(false, 6), () => _loadedFiles);
 
         private async Task InstallPackage(ExtensionPackage package)
@@ -535,6 +576,26 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             _source.AddRelease("owner/other", "v1", ("Other-net6.0-windows.zip", Zip(files)));
             await InstallPackage(Assert.Single(await _installer.FindPackagesAsync("owner/other")));
+        }
+
+        /// <param name="assemblies">Created by <see cref="TestAssembly"/></param>
+        private async Task InstallAssemblies(string name, params byte[][] assemblies)
+        {
+            string path = Path.Combine(_root, name + ".zip");
+            File.Delete(path);
+
+            using (ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Create))
+            {
+                foreach (byte[] assembly in assemblies)
+                {
+                    using (Stream entry = archive.CreateEntry(System.Reflection.Assembly.Load(assembly).GetName().Name + ".dll").Open())
+                    {
+                        entry.Write(assembly);
+                    }
+                }
+            }
+
+            await InstallPackage(Assert.Single(await _installer.FindPackagesAsync(path)));
         }
 
         private ExtensionInfo Find(string name) => _installer.GetExtensions().Single(e => e.Name == name);
