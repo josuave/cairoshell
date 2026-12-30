@@ -424,6 +424,14 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Equal("manual", File.ReadAllText(manual));
         }
 
+        [Fact]
+        public async Task SkipsTranslations()
+        {
+            await Install("v1", ("Example.dll", ""), ("de/Example.resources.dll", ""), ("fr/Example.resources.dll", ""));
+
+            Assert.Equal(new[] { "Example.dll" }, InstalledFiles());
+        }
+
         private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new RuntimeTarget(false, 6), () => _loadedFiles);
 
         private async Task InstallPackage(ExtensionPackage package)

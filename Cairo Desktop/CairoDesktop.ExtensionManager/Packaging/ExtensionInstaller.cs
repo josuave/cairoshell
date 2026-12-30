@@ -17,6 +17,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
     {
         private static readonly string[] DocumentationFileTypes = { "", ".md", ".txt" };
 
+        // Translations have the same name in every language, and can't be used from the top of the Extensions folder
+        private const string TranslationSuffix = ".resources.dll";
+
         private readonly ExtensionPaths _paths;
         private readonly IReleaseSource _releaseSource;
         private readonly RuntimeTarget _runtime;
@@ -382,7 +385,8 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
                         string destination = Path.Combine(destinationFolder, fileName);
 
-                        if (DocumentationFileTypes.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase))
+                        if (DocumentationFileTypes.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase) ||
+                            fileName.EndsWith(TranslationSuffix, StringComparison.OrdinalIgnoreCase))
                         {
                             continue;
                         }
