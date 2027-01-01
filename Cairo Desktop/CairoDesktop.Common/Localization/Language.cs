@@ -377,6 +377,16 @@ namespace CairoDesktop.Common.Localization
             { "sExtensionManager_ErrorRateLimited", "GitHub is receiving too many requests from your network. Try again later." },
             { "sExtensionManager_ErrorNetworkFailure", "The connection to GitHub failed: {0}." },
             { "sExtensionManager_ErrorCorruptDownload", "{0} is damaged." },
+            { "sExtensionManager_ErrorInvalidRequirements", "Unable to install because {0} in the package isn't valid." },
+            { "sExtensionManager_ErrorMissingExtension", "{2} needs another extension: {0}." },
+            { "sExtensionManager_ErrorNeededByExtension", "{2} needs {0}. Disable or remove {2} first." },
+            { "sExtensionManager_ErrorLibraryNotFound", "Unable to install because {0} isn't available from nuget.org." },
+            { "sExtensionManager_ErrorLibraryConflict", "Unable to install because no version of {0} works for everything that needs it: {2}." },
+            { "sExtensionManager_ErrorLibraryNotSupported", "Unable to install because {0} can't be used by extensions in this version of Cairo ({1})." },
+            { "sExtensionManager_ErrorLibraryOlderInCairo", "Unable to install because {0} is newer than the copy included with Cairo." },
+            { "sExtensionManager_ErrorNuGetFailure", "The connection to nuget.org failed: {0}." },
+            { "sExtensionManager_Requires", "Needs {0}" },
+            { "sExtensionManager_InstallNeededBy", "{0} needs this extension." },
             { "sExtensionManager_ErrorUnknown", "Something went wrong: {0}" }
         };
 

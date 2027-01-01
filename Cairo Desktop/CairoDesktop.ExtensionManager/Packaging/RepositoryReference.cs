@@ -1,3 +1,4 @@
+using System;
 using System.Text.RegularExpressions;
 
 namespace CairoDesktop.ExtensionManager.Packaging
@@ -44,6 +45,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
             repository = new RepositoryReference(match.Groups["owner"].Value, match.Groups["name"].Value);
             return true;
+        }
+
+        public bool IsSameAs(RepositoryReference other)
+        {
+            return string.Equals(ToString(), other.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
         public override string ToString() => $"{Owner}/{Name}";

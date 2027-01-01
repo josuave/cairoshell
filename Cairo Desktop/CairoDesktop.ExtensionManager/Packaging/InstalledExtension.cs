@@ -29,6 +29,15 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// </summary>
         public List<string> Files { get; set; } = new List<string>();
 
+        /// <summary>
+        /// What the extension needs that it doesn't include. Null if it was installed before this was recorded.
+        /// </summary>
+        public ExtensionRequirements Requires { get; set; }
+
+        public IReadOnlyList<PackageRequirement> GetRequiredPackages() => Requires?.GetPackages() ?? new PackageRequirement[0];
+
+        public IReadOnlyList<ExtensionDependency> GetRequiredExtensions() => Requires?.GetExtensions() ?? new ExtensionDependency[0];
+
         public RepositoryReference GetRepository()
         {
             return string.IsNullOrEmpty(Owner) || string.IsNullOrEmpty(Repo) ? null : new RepositoryReference(Owner, Repo);

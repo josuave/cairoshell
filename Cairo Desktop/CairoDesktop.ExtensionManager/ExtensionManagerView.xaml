@@ -113,6 +113,11 @@
                         <TextBlock Text="{Binding Source}"
                                    Style="{StaticResource SecondaryText}"
                                    Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Requirements}"
+                                   ToolTip="{Binding Requirements}"
+                                   Style="{StaticResource SecondaryText}"
+                                   Margin="0,2,0,0"
+                                   Visibility="{Binding HasRequirements, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
                 </DockPanel>
             </Border>

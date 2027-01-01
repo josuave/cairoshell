@@ -53,6 +53,30 @@ namespace CairoDesktop.ExtensionManager
                 case ExtensionError.CorruptDownload:
                     message = DisplayString.sExtensionManager_ErrorCorruptDownload;
                     break;
+                case ExtensionError.InvalidRequirements:
+                    message = DisplayString.sExtensionManager_ErrorInvalidRequirements;
+                    break;
+                case ExtensionError.MissingExtension:
+                    message = DisplayString.sExtensionManager_ErrorMissingExtension;
+                    break;
+                case ExtensionError.NeededByExtension:
+                    message = DisplayString.sExtensionManager_ErrorNeededByExtension;
+                    break;
+                case ExtensionError.LibraryNotFound:
+                    message = DisplayString.sExtensionManager_ErrorLibraryNotFound;
+                    break;
+                case ExtensionError.LibraryConflict:
+                    message = DisplayString.sExtensionManager_ErrorLibraryConflict;
+                    break;
+                case ExtensionError.LibraryNotSupported:
+                    message = DisplayString.sExtensionManager_ErrorLibraryNotSupported;
+                    break;
+                case ExtensionError.LibraryOlderInCairo:
+                    message = DisplayString.sExtensionManager_ErrorLibraryOlderInCairo;
+                    break;
+                case ExtensionError.NuGetFailure:
+                    message = DisplayString.sExtensionManager_ErrorNuGetFailure;
+                    break;
                 default:
                     message = DisplayString.sExtensionManager_ErrorUnknown;
                     break;

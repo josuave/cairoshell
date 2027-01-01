@@ -441,7 +441,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             Assert.Equal(new[] { "Example.dll" }, InstalledFiles());
         }
 
-        private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new RuntimeTarget(false, 6), () => _loadedFiles);
+        private ExtensionInstaller CreateInstaller() => new ExtensionInstaller(_paths, _source, new NuGetSource(), new RuntimeTarget(false, 6), () => _loadedFiles);
 
         private async Task InstallPackage(ExtensionPackage package)
         {

@@ -1,4 +1,8 @@
+using NuGet.Frameworks;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -15,14 +19,43 @@ namespace CairoDesktop.ExtensionManager.Packaging
         private readonly bool _isFramework;
         private readonly int _major;
 
+        private readonly Func<string, string> _findAssembly;
+
         public static RuntimeTarget Current { get; } = new RuntimeTarget(
             RuntimeInformation.FrameworkDescription.StartsWith(".NET Framework", StringComparison.OrdinalIgnoreCase),
-            Environment.Version.Major);
+            Environment.Version.Major,
+            CreateAssemblyFinder());
 
-        public RuntimeTarget(bool isFramework, int major)
+        /// <summary>
+        /// The same target in the form that is used to choose files from NuGet packages
+        /// </summary>
+        public NuGetFramework Framework => NuGetFramework.Parse(_isFramework ? "net48" : $"net{_major}.0-windows7.0");
+
+        /// <param name="findAssembly">Gets the path to an assembly that is part of .NET, or null if there is none with the file name</param>
+        public RuntimeTarget(bool isFramework, int major, Func<string, string> findAssembly = null)
         {
+            _findAssembly = findAssembly ?? (file => null);
             _isFramework = isFramework;
             _major = major;
+        }
+
+        public string FindAssembly(string fileName) => _findAssembly(fileName);
+
+        private static Func<string, string> CreateAssemblyFinder()
+        {
+#if NETFRAMEWORK
+            string folder = RuntimeEnvironment.GetRuntimeDirectory();
+            return file => new[] { Path.Combine(folder, file), Path.Combine(folder, "WPF", file) }.FirstOrDefault(File.Exists);
+#else
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator))
+            {
+                files[Path.GetFileName(path)] = path;
+            }
+
+            return file => files.TryGetValue(file, out string path) ? path : null;
+#endif
         }
 
         /// <summary>

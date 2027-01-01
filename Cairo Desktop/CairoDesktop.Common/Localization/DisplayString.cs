@@ -873,6 +873,26 @@ namespace CairoDesktop.Common.Localization
 
         public static string sExtensionManager_ErrorCorruptDownload => getString();
 
+        public static string sExtensionManager_ErrorInvalidRequirements => getString();
+
+        public static string sExtensionManager_ErrorMissingExtension => getString();
+
+        public static string sExtensionManager_ErrorNeededByExtension => getString();
+
+        public static string sExtensionManager_ErrorLibraryNotFound => getString();
+
+        public static string sExtensionManager_ErrorLibraryConflict => getString();
+
+        public static string sExtensionManager_ErrorLibraryNotSupported => getString();
+
+        public static string sExtensionManager_ErrorLibraryOlderInCairo => getString();
+
+        public static string sExtensionManager_ErrorNuGetFailure => getString();
+
+        public static string sExtensionManager_Requires => getString();
+
+        public static string sExtensionManager_InstallNeededBy => getString();
+
         public static string sExtensionManager_ErrorUnknown => getString();
     }
 }

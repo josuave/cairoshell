@@ -116,7 +116,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     }
 
                     SetState(InstallState.Installing);
-                    await _installer.InstallAsync(Package, _download?.FilePath ?? Package.FilePath);
+                    await _installer.InstallAsync(Package, _download?.FilePath ?? Package.FilePath, token);
                     Finish(InstallState.Installed);
                 }
                 catch (Exception) when (token.IsCancellationRequested)

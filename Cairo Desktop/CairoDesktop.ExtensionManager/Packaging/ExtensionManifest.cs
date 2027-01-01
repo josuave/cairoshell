@@ -16,6 +16,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public List<InstalledExtension> Extensions { get; set; } = new List<InstalledExtension>();
 
         /// <summary>
+        /// Packages from nuget.org that extensions need. Their files are shared by all extensions.
+        /// </summary>
+        public List<InstalledLibrary> Libraries { get; set; } = new List<InstalledLibrary>();
+
+        /// <summary>
         /// Loads the manifest. If it is missing or damaged, the result is empty. The files of extensions it listed are
         /// then treated like any others that the user added to the Extensions folder, so they can still be removed.
         /// </summary>
@@ -30,6 +35,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                     if (manifest?.Extensions != null)
                     {
                         manifest.Extensions.RemoveAll(e => string.IsNullOrEmpty(e?.Name) || e.Files == null);
+                        manifest.Libraries = manifest.Libraries ?? new List<InstalledLibrary>();
                         return manifest;
                     }
                 }
@@ -60,6 +66,33 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public InstalledExtension Find(string name)
         {
             return Extensions.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// Gets the libraries that are needed by extensions, directly or because of another library
+        /// </summary>
+        public static List<InstalledLibrary> GetNeededLibraries(IEnumerable<InstalledLibrary> libraries, IEnumerable<InstalledExtension> extensions)
+        {
+            Dictionary<string, InstalledLibrary> byId = libraries.ToDictionary(l => l.Id, StringComparer.OrdinalIgnoreCase);
+            var needed = new Dictionary<string, InstalledLibrary>(StringComparer.OrdinalIgnoreCase);
+            var remaining = new Queue<string>(extensions.SelectMany(e => e.GetRequiredPackages()).Select(p => p.Id));
+
+            while (remaining.Count > 0)
+            {
+                string id = remaining.Dequeue();
+
+                if (!needed.ContainsKey(id) && byId.TryGetValue(id, out InstalledLibrary library))
+                {
+                    needed.Add(id, library);
+
+                    foreach (string dependency in library.Dependencies.Keys)
+                    {
+                        remaining.Enqueue(dependency);
+                    }
+                }
+            }
+
+            return needed.Values.ToList();
         }
 
         public InstalledExtension FindOwner(string fileName)

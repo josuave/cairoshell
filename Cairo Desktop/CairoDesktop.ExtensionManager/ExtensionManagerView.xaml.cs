@@ -97,9 +97,33 @@ namespace CairoDesktop.ExtensionManager
             }
         }
 
-        private void ConfirmInstall(IReadOnlyList<ExtensionPackage> packages)
+        /// <summary>
+        /// Offers to install an extension that another one needs. It may be from someone else, so the user has to agree to it separately.
+        /// </summary>
+        private async Task FindAndInstallDependency(ExtensionDependency dependency, string neededBy)
+        {
+            IReadOnlyList<ExtensionPackage> packages = null;
+
+            await Run(DisplayString.sExtensionManager_StatusSearching, async () =>
+            {
+                packages = await _installer.FindPackagesAsync(dependency, neededBy);
+                StatusText.Text = "";
+            });
+
+            if (packages != null && _window.IsVisible)
+            {
+                ConfirmInstall(packages, neededBy);
+            }
+        }
+
+        private void ConfirmInstall(IReadOnlyList<ExtensionPackage> packages, string neededBy = null)
         {
             string message = string.Format(DisplayString.sExtensionManager_InstallWarning, packages[0].Repository?.ToString() ?? packages[0].FilePath);
+
+            if (neededBy != null)
+            {
+                message = string.Format(DisplayString.sExtensionManager_InstallNeededBy, neededBy) + "\n\n" + message;
+            }
 
             if (packages.Count == 1)
             {
@@ -357,7 +381,7 @@ namespace CairoDesktop.ExtensionManager
             RestoreFocus();
         }
 
-        private void InstallQueue_StateChanged(object sender, InstallOperation operation)
+        private async void InstallQueue_StateChanged(object sender, InstallOperation operation)
         {
             if (operation.State == InstallState.Failed)
             {
@@ -366,6 +390,13 @@ namespace CairoDesktop.ExtensionManager
 
             RefreshOperations();
             RefreshExtensions();
+
+            // It continues by itself once the other extension is installed
+            if (operation.State == InstallState.Failed && operation.Error is ExtensionException e && e.Dependency != null &&
+                !_installQueue.Operations.Any(o => o.CanPause && e.Dependency.IsSatisfiedBy(o.Package)))
+            {
+                await FindAndInstallDependency(e.Dependency, operation.Package.Name);
+            }
         }
 
         private void UpdateService_UpdatesChanged(object sender, EventArgs e)
