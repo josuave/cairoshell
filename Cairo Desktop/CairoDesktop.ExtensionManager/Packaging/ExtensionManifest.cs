@@ -62,12 +62,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
             return Extensions.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <summary>
-        /// Gets the extensions that a file belongs to. Extensions can share a file if their copies are identical.
-        /// </summary>
-        public IEnumerable<InstalledExtension> FindOwners(string fileName)
+        public InstalledExtension FindOwner(string fileName)
         {
-            return Extensions.Where(e => e.Files.Contains(fileName, StringComparer.OrdinalIgnoreCase));
+            return Extensions.FirstOrDefault(e => e.Files.Contains(fileName, StringComparer.OrdinalIgnoreCase));
         }
     }
 }

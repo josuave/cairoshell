@@ -38,15 +38,6 @@ namespace CairoDesktop.ExtensionManager
                 case ExtensionError.FileConflict:
                     message = DisplayString.sExtensionManager_ErrorFileConflict;
                     break;
-                case ExtensionError.VersionConflict:
-                    message = DisplayString.sExtensionManager_ErrorVersionConflict;
-                    break;
-                case ExtensionError.MissingFile:
-                    message = DisplayString.sExtensionManager_ErrorMissingFile;
-                    break;
-                case ExtensionError.InUse:
-                    message = DisplayString.sExtensionManager_ErrorInUse;
-                    break;
                 case ExtensionError.AddedManually:
                     message = DisplayString.sExtensionManager_ErrorAddedManually;
                     break;
@@ -64,7 +55,7 @@ namespace CairoDesktop.ExtensionManager
                     break;
             }
 
-            return string.Format(message, extensionException.Subject, RuntimeTarget.Current, extensionException.Extension);
+            return string.Format(message, extensionException.Subject, RuntimeTarget.Current);
         }
     }
 }
