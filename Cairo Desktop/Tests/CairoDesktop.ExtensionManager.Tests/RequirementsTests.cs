@@ -1,9 +1,11 @@
 using CairoDesktop.ExtensionManager.Packaging;
+using NuGet.Frameworks;
+using NuGet.Packaging;
+using NuGet.Packaging.Core;
 using NuGet.Versioning;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +14,7 @@ using Xunit;
 namespace CairoDesktop.ExtensionManager.Tests
 {
     /// <summary>
-    /// Installs extensions that need NuGet packages and other extensions
+    /// Installs extensions that are NuGet packages, and what they need
     /// </summary>
     public sealed class RequirementsTests : IDisposable
     {
@@ -40,7 +42,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             _nuGet.Add("Lib", "1.0.0", ("Inner", "2.0.0"));
             _nuGet.Add("Inner", "2.0.0");
 
-            await Install("A", "v1", NuGet("Lib", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("Lib", "1.0.0"));
 
             Assert.Equal(new[] { "A.dll", "Inner.dll", "Lib.dll" }, Files());
             ExtensionInfo extension = Assert.Single(_installer.GetExtensions());
@@ -55,14 +57,14 @@ namespace CairoDesktop.ExtensionManager.Tests
                 _nuGet.Add("Lib", version);
             }
 
-            await Install("A", "v1", NuGet("Lib", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("Lib", "1.0.0"));
             Assert.Equal("1.0.0", LibraryVersion("Lib"));
 
-            await Install("B", "v1", NuGet("Lib", "[1.0.1, 2.0.0)"));
+            await Install("B", "1.0.0", NuGet("Lib", "[1.0.1, 2.0.0)"));
             Assert.Equal("1.1.0", LibraryVersion("Lib"));
 
             // The version that is already installed is suitable
-            await Install("C", "v1", NuGet("Lib", "1.0.0"));
+            await Install("C", "1.0.0", NuGet("Lib", "1.0.0"));
             Assert.Equal("1.1.0", LibraryVersion("Lib"));
             Assert.Equal(2, _nuGet.Downloads);
         }
@@ -72,9 +74,9 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             _nuGet.Add("Lib", "1.0.0");
             _nuGet.Add("Lib", "2.0.0");
-            await Install("A", "v1", NuGet("Lib", "[1.0.0]"));
+            await Install("A", "1.0.0", NuGet("Lib", "[1.0.0]"));
 
-            ExtensionException e = await AssertError(ExtensionError.LibraryConflict, () => Install("B", "v1", NuGet("Lib", "2.0.0")));
+            ExtensionException e = await AssertError(ExtensionError.LibraryConflict, () => Install("B", "1.0.0", NuGet("Lib", "2.0.0")));
 
             Assert.Equal("Lib", e.Subject);
             Assert.Contains("A ", e.Extension);
@@ -88,8 +90,8 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             _nuGet.Add("Lib", "1.0.0", ("Inner", "1.0.0"));
             _nuGet.Add("Inner", "1.0.0");
-            await Install("A", "v1", NuGet("Lib", "1.0.0"));
-            await Install("B", "v1", NuGet("Inner", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("Lib", "1.0.0"));
+            await Install("B", "1.0.0", NuGet("Inner", "1.0.0"));
 
             _installer.Remove(Find("A"));
             Assert.Equal(new[] { "B.dll", "Inner.dll" }, Files());
@@ -102,14 +104,14 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task RemovesLibraryThatUpdateNoLongerNeeds()
         {
             _nuGet.Add("Lib", "1.0.0");
-            await Install("A", "v1", NuGet("Lib", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("Lib", "1.0.0"));
 
             // It can also be included in the extension instead
-            await Install("A", "v2", "{}", "Lib.dll");
+            await Install("A", "2.0.0", Nothing, "Lib.dll");
             Assert.Equal(new[] { "A.dll", "Lib.dll" }, Files());
             Assert.Empty(Manifest().Libraries);
 
-            await Install("A", "v3", "{}");
+            await Install("A", "3.0.0", Nothing);
             Assert.Equal(new[] { "A.dll" }, Files());
         }
 
@@ -119,7 +121,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             File.WriteAllBytes(Path.Combine(_paths.ApplicationFolder, "Lib.dll"), Assembly);
             _nuGet.Add("Lib", "1.0.0");
 
-            await Install("A", "v1", NuGet("Lib", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("Lib", "1.0.0"));
 
             Assert.Equal(new[] { "A.dll" }, Files());
         }
@@ -130,7 +132,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             File.WriteAllBytes(Path.Combine(_paths.ApplicationFolder, "System.Old.dll"), Assembly);
             _nuGet.AddFiles("System.Old", "1.0.0", "lib/net46/System.Old.dll", "runtimes/win/lib/net46/System.Old.dll");
 
-            await Install("A", "v1", NuGet("System.Old", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("System.Old", "1.0.0"));
 
             Assert.Equal(new[] { "A.dll" }, Files());
         }
@@ -143,7 +145,7 @@ namespace CairoDesktop.ExtensionManager.Tests
             // Any assembly with a higher version
             _nuGet.Content = File.ReadAllBytes(typeof(NuGetVersion).Assembly.Location);
 
-            await AssertError(ExtensionError.LibraryOlderInCairo, () => Install("A", "v1", NuGet("Lib", "1.0.0")));
+            await AssertError(ExtensionError.LibraryOlderInCairo, () => Install("A", "1.0.0", NuGet("Lib", "1.0.0")));
         }
 
         [Fact]
@@ -152,9 +154,9 @@ namespace CairoDesktop.ExtensionManager.Tests
             _nuGet.AddFiles("Old", "1.0.0", "lib/net48/Old.dll");
             _nuGet.AddFiles("Native", "1.0.0", "lib/net6.0/Native.dll", "runtimes/win-x64/native/sqlite.dll");
 
-            await AssertError(ExtensionError.LibraryNotSupported, () => Install("A", "v1", NuGet("Old", "1.0.0")));
-            await AssertError(ExtensionError.LibraryNotSupported, () => Install("A", "v1", NuGet("Native", "1.0.0")));
-            await AssertError(ExtensionError.LibraryNotFound, () => Install("A", "v1", NuGet("Missing", "1.0.0")));
+            await AssertError(ExtensionError.LibraryNotSupported, () => Install("A", "1.0.0", NuGet("Old", "1.0.0")));
+            await AssertError(ExtensionError.LibraryNotSupported, () => Install("A", "1.0.0", NuGet("Native", "1.0.0")));
+            await AssertError(ExtensionError.LibraryNotFound, () => Install("A", "1.0.0", NuGet("Missing", "1.0.0")));
             Assert.Empty(Files());
         }
 
@@ -162,41 +164,35 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task DoesNotShareFilesBetweenLibrariesAndExtensions()
         {
             _nuGet.Add("Lib", "1.0.0");
-            await Install("A", "v1", "{}", "Lib.dll");
+            await Install("A", "1.0.0", Nothing, "Lib.dll");
 
-            await AssertError(ExtensionError.IncludedWithExtension, () => Install("B", "v1", NuGet("Lib", "1.0.0")));
+            await AssertError(ExtensionError.IncludedWithExtension, () => Install("B", "1.0.0", NuGet("Lib", "1.0.0")));
 
             _installer.Remove(Find("A"));
             File.WriteAllText(Path.Combine(_paths.ExtensionsFolder, "Lib.dll"), "manual");
-            await AssertError(ExtensionError.AddedManually, () => Install("B", "v1", NuGet("Lib", "1.0.0")));
+            await AssertError(ExtensionError.AddedManually, () => Install("B", "1.0.0", NuGet("Lib", "1.0.0")));
             Assert.Equal(new[] { "Lib.dll" }, Files());
         }
 
         [Theory]
-        [InlineData("not json")]
-        [InlineData("null")]
-        [InlineData("{ \"nuget\": null }")]
-        [InlineData("{ \"nuget\": { \"../Lib\": \"1.0.0\" } }")]
-        [InlineData("{ \"nuget\": { \"Lib\": \"1.*\" } }")]
-        [InlineData("{ \"extensions\": { \"owner\": \"*\" } }")]
-        [InlineData("{ \"extensions\": { \"owner/repo\": \"1.*\" } }")]
-        [InlineData("{ \"extensions\": { \"owner/repo\": null } }")]
-        public async Task ReportsInvalidRequirements(string json)
+        [InlineData("B@owner")]
+        [InlineData("B@owner/B/C")]
+        [InlineData("@owner/B")]
+        [InlineData("B@owner/B B@other/B")]
+        public async Task ReportsInvalidTag(string tags)
         {
-            await AssertError(ExtensionError.InvalidRequirements, () => Install("A", "v1", json));
+            await AssertError(ExtensionError.InvalidRequirements, () => Install("A", "1.0.0", new Spec(tags)));
         }
 
         [Theory]
-        [InlineData("owner/B", "1.0.0", "v1.2", true)]
-        [InlineData("owner/b/b", "1.2.0", "1.2.0", true)]
-        [InlineData("owner/B", "1.3.0", "v1.2", false)]
-        [InlineData("owner/B/Other", "*", "v1.2", false)]
-        [InlineData("owner/B", "1.0.0", "latest", false)]
-        [InlineData("owner/B", "*", "latest", true)]
-        public async Task ChecksForOtherExtension(string source, string range, string installedTag, bool isSuitable)
+        [InlineData("1.0.0", "1.2.0", true)]
+        [InlineData("1.3.0", "1.2.0", false)]
+        [InlineData("[1.0.0, 2.0.0)", "2.0.0", false)]
+        [InlineData(null, "0.1.0", true)]
+        public async Task ChecksForOtherExtension(string range, string installedVersion, bool isSuitable)
         {
-            await Install("B", installedTag, "{}");
-            Task Act() => Install("A", "v1", Extension(source, range));
+            await Install("B", installedVersion, Nothing);
+            Task Act() => Install("A", "1.0.0", range == null ? new Spec("extras B@owner/B") : Extension("B", range));
 
             if (isSuitable)
             {
@@ -208,17 +204,62 @@ namespace CairoDesktop.ExtensionManager.Tests
                 Assert.NotNull((await AssertError(ExtensionError.MissingExtension, Act)).Dependency);
                 Assert.Equal(new[] { "B.dll" }, Files());
             }
+
+            Assert.Equal(0, _nuGet.Downloads);
+        }
+
+        [Fact]
+        public async Task ChoosesBuildFromPackage()
+        {
+            byte[] package = Package("A", "1.0.0", Nothing, ("lib/net48/Framework.dll", Assembly), ("lib/net6.0-windows10.0.19041/A.dll", Assembly),
+                ("lib/net6.0-windows10.0.19041/A.xml", Assembly), ("lib/net6.0-windows10.0.19041/de/A.resources.dll", Assembly), ("lib/net10.0-windows7.0/Newer.dll", Assembly));
+
+            await Install("A", "1.0.0", package);
+            Assert.Equal(new[] { "A.dll" }, Files());
+
+            await AssertError(ExtensionError.NoCompatibleBuild, () => Install("B", "1.0.0", Package("B", "1.0.0", Nothing, ("lib/net10.0-windows7.0/B.dll", Assembly))));
+        }
+
+        [Fact]
+        public async Task ReportsPackageThatIsNotWhatItsNameSays()
+        {
+            await AssertError(ExtensionError.CorruptDownload, () => Install("A", "1.0.0", Package("B", "1.0.0", Nothing)));
+            await AssertError(ExtensionError.CorruptDownload, () => Install("A", "1.0.0", Package("A", "2.0.0", Nothing)));
+            await AssertError(ExtensionError.CorruptDownload, () => Install("A", "1.0.0", new byte[] { 1, 2, 3 }));
+        }
+
+        [Fact]
+        public async Task PrefersNuGetPackageInRelease()
+        {
+            Release("A", "1.2.0-beta.1", Nothing);
+            _releases.AddAsset("owner/A", "A-net6.0-windows.zip");
+            _releases.AddAsset("owner/A", "A.1.2.0-beta.1.snupkg");
+
+            ExtensionPackage package = Assert.Single(await _installer.FindPackagesAsync("owner/A"));
+
+            Assert.Equal("A", package.Name);
+            Assert.Equal("1.2.0-beta.1", package.PackageVersion);
+        }
+
+        [Fact]
+        public async Task IgnoresReferencesToCairo()
+        {
+            File.WriteAllBytes(Path.Combine(_paths.ApplicationFolder, "CairoDesktop.Common.dll"), Assembly);
+
+            await Install("A", "1.0.0", NuGet("CairoDesktop.Common", "0.4.1"));
+
+            Assert.Empty(Assert.Single(_installer.GetExtensions()).Requirements);
         }
 
         [Fact]
         public async Task KeepsExtensionThatAnotherNeeds()
         {
-            await Install("B", "v1.0", "{}");
-            await Install("A", "v1", Extension("owner/B", "1.0.0"));
+            await Install("B", "1.0.0", Nothing);
+            await Install("A", "1.0.0", Extension("B", "1.0.0"));
 
             Assert.Equal("A", Assert.Throws<ExtensionException>(() => _installer.Remove(Find("B"))).Extension);
             Assert.Throws<ExtensionException>(() => _installer.SetEnabled(Find("B"), false));
-            await AssertError(ExtensionError.NeededByExtension, () => Install("B", "v0.9", "{}"));
+            await AssertError(ExtensionError.NeededByExtension, () => Install("B", "0.9.0", Nothing));
 
             _installer.SetEnabled(Find("A"), false);
             _installer.SetEnabled(Find("B"), false);
@@ -235,11 +276,11 @@ namespace CairoDesktop.ExtensionManager.Tests
         public async Task ContinuesOnceNeededExtensionIsInstalled()
         {
             var queue = new InstallQueue(_installer);
-            await queue.InstallAsync(Release("A", "v1", Extension("owner/B", "1.0.0")));
+            await queue.InstallAsync(Release("A", "1.0.0", Extension("B", "1.0.0")));
 
             InstallOperation waiting = Assert.Single(queue.Operations);
             ExtensionDependency dependency = Assert.IsType<ExtensionException>(waiting.Error).Dependency;
-            Release("B", "v1.0", "{}");
+            Release("B", "1.0.0", Nothing);
             var installed = new TaskCompletionSource();
             waiting.PropertyChanged += (sender, e) =>
             {
@@ -260,33 +301,42 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             _nuGet.Add("Lib", "1.0.0");
             _nuGet.Add("Other", "1.0.0");
-            await Install("A", "v1", NuGet("Lib", "1.0.0"));
+            await Install("A", "1.0.0", NuGet("Lib", "1.0.0"));
             _nuGet.Downloading = id =>
             {
                 _nuGet.Downloading = null;
                 _installer.Remove(Find("A"));
             };
 
-            await Install("B", "v1", "{ \"nuget\": { \"Lib\": \"1.0.0\", \"Other\": \"1.0.0\" } }");
+            await Install("B", "1.0.0", new Spec(null, ("Lib", "1.0.0"), ("Other", "1.0.0")));
 
             Assert.Equal(new[] { "B.dll", "Lib.dll", "Other.dll" }, Files());
         }
 
-        private static string NuGet(string id, string range) => $"{{ \"nuget\": {{ \"{id}\": \"{range}\" }} }}";
+        private static readonly Spec Nothing = new Spec(null);
 
-        private static string Extension(string source, string range) => $"{{ \"extensions\": {{ \"{source}\": \"{range}\" }} }}";
+        private static Spec NuGet(string id, string range) => new Spec(null, (id, range));
 
-        private ExtensionPackage Release(string name, string tag, string requirements, params string[] files)
+        private static Spec Extension(string name, string range) => new Spec($"{name}@owner/{name}", (name, range));
+
+        private ExtensionPackage Release(string name, string version, Spec spec, params string[] files)
         {
-            var entries = files.Append(name + ".dll").Select(f => (f, Assembly)).Append((ExtensionRequirements.FileName, System.Text.Encoding.UTF8.GetBytes(requirements)));
-            var asset = new ReleaseAsset { Name = $"{name}-net6.0-windows.zip" };
-            _releases.Add($"owner/{name}", tag, asset, Zip(entries));
-            return ExtensionPackage.FromAsset(asset, tag, new RepositoryReference("owner", name));
+            return Release(name, version, Package(name, version, spec, files.Append(name + ".dll").Select(f => ("lib/net6.0-windows7.0/" + f, Assembly)).ToArray()));
         }
 
-        private async Task Install(string name, string tag, string requirements, params string[] files)
+        private ExtensionPackage Release(string name, string version, byte[] content)
         {
-            ExtensionPackage package = Release(name, tag, requirements, files);
+            var asset = new ReleaseAsset { Name = $"{name}.{version}.nupkg" };
+            _releases.Add($"owner/{name}", "v" + version, asset, content);
+            return ExtensionPackage.FromAsset(asset, "v" + version, new RepositoryReference("owner", name));
+        }
+
+        private Task Install(string name, string version, Spec spec, params string[] files) => Install(Release(name, version, spec, files));
+
+        private Task Install(string name, string version, byte[] content) => Install(Release(name, version, content));
+
+        private async Task Install(ExtensionPackage package)
+        {
             PartialDownload download = _installer.CreateDownload(package);
             await _installer.DownloadAsync(package, download, null, default);
             await _installer.InstallAsync(package, download.FilePath);
@@ -307,21 +357,24 @@ namespace CairoDesktop.ExtensionManager.Tests
             return e;
         }
 
-        private static byte[] Zip(IEnumerable<(string name, byte[] content)> files)
+        /// <param name="dependencies">IDs and version ranges</param>
+        private record Spec(string Tags, params (string Id, string Range)[] Dependencies);
+
+        private static byte[] Package(string id, string version, Spec spec, params (string path, byte[] content)[] files)
         {
+            var builder = new PackageBuilder { Id = id, Version = NuGetVersion.Parse(version), Description = id, Authors = { "owner" } };
+            builder.Tags.UnionWith((spec.Tags ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            builder.DependencyGroups.Add(new PackageDependencyGroup(NuGetFramework.Parse("netstandard2.0"),
+                spec.Dependencies.Select(d => new PackageDependency(d.Id, VersionRange.Parse(d.Range)))));
+
+            foreach (var (path, content) in files.DefaultIfEmpty(("readme.txt", new byte[0])))
+            {
+                builder.Files.Add(new PhysicalPackageFile(new MemoryStream(content)) { TargetPath = path.Replace('/', Path.DirectorySeparatorChar) });
+            }
+
             using (var stream = new MemoryStream())
             {
-                using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
-                {
-                    foreach (var (name, content) in files)
-                    {
-                        using (Stream entry = archive.CreateEntry(name).Open())
-                        {
-                            entry.Write(content);
-                        }
-                    }
-                }
-
+                builder.Save(stream);
                 return stream.ToArray();
             }
         }
@@ -336,6 +389,8 @@ namespace CairoDesktop.ExtensionManager.Tests
                 _releases[repository] = new Release { Tag = tag, Assets = { asset } };
                 _content[asset] = content;
             }
+
+            public void AddAsset(string repository, string name) => _releases[repository].Assets.Add(new ReleaseAsset { Name = name });
 
             public Task<Release> GetLatestReleaseAsync(RepositoryReference repository, CancellationToken cancellationToken)
             {
@@ -379,9 +434,7 @@ namespace CairoDesktop.ExtensionManager.Tests
                 Downloads++;
                 Downloading?.Invoke(id);
                 var (files, dependencies) = _packages[(id, version.ToNormalizedString())];
-                string nuspec = "<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\"><metadata><dependencies><group targetFramework=\".NETStandard2.0\">" +
-                    string.Concat(dependencies.Select(d => $"<dependency id=\"{d.Item1}\" version=\"{d.Item2}\" />")) + "</group></dependencies></metadata></package>";
-                File.WriteAllBytes(path, Zip(files.Select(f => (f, Content)).Append((id + ".nuspec", System.Text.Encoding.UTF8.GetBytes(nuspec)))));
+                File.WriteAllBytes(path, Package(id, version.ToString(), new Spec(null, dependencies), files.Select(f => (f, Content)).ToArray()));
                 return Task.CompletedTask;
             }
         }

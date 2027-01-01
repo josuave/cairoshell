@@ -1,3 +1,4 @@
+using NuGet.Versioning;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,6 +20,8 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         // Translations have the same name in every language, and can't be used from the top of the Extensions folder
         private const string TranslationSuffix = ".resources.dll";
+
+        private const string CairoPrefix = "CairoDesktop.";
 
         private readonly ExtensionPaths _paths;
         private readonly IReleaseSource _releaseSource;
@@ -144,7 +147,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// <summary>
         /// Finds the extensions offered by a source, choosing the best build of each for this version of Cairo
         /// </summary>
-        /// <param name="source">GitHub repository, or path to a .zip or .dll file</param>
+        /// <param name="source">GitHub repository, or path to a .nupkg, .zip, or .dll file</param>
         /// <exception cref="ExtensionException">Nothing can be installed from the source</exception>
         public async Task<IReadOnlyList<ExtensionPackage>> FindPackagesAsync(string source, CancellationToken cancellationToken = default)
         {
@@ -210,11 +213,16 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 await Task.Run(async () =>
                 {
                     Directory.CreateDirectory(contentFolder);
-                    Unpack(package, packagePath, contentFolder);
+                    var requirements = new ExtensionRequirements();
 
-                    string requirementsFile = Path.Combine(contentFolder, ExtensionRequirements.FileName);
-                    ExtensionRequirements requirements = ExtensionRequirements.Load(requirementsFile);
-                    File.Delete(requirementsFile);
+                    if (package.IsNuGetPackage)
+                    {
+                        requirements = UnpackNuGetPackage(package, packagePath, contentFolder);
+                    }
+                    else
+                    {
+                        Unpack(package, packagePath, contentFolder);
+                    }
 
                     LibraryPlan libraries;
 
@@ -409,7 +417,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
             List<ExtensionPackage> compatible = packages
                 .Where(p => _runtime.Rank(p.TargetFramework) != null)
                 .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.OrderBy(p => _runtime.Rank(p.TargetFramework)).First())
+                .Select(g => g.OrderByDescending(p => p.IsNuGetPackage).ThenBy(p => _runtime.Rank(p.TargetFramework)).First())
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
@@ -426,6 +434,44 @@ namespace CairoDesktop.ExtensionManager.Packaging
             }
 
             return available;
+        }
+
+        /// <returns>What the extension needs</returns>
+        private ExtensionRequirements UnpackNuGetPackage(ExtensionPackage package, string packagePath, string destinationFolder)
+        {
+            using (var content = new NuGetPackage(packagePath, _runtime.ExtensionFramework))
+            {
+                if (!string.Equals(content.Id, package.Name, StringComparison.OrdinalIgnoreCase) || content.Version != NuGetVersion.Parse(package.PackageVersion))
+                {
+                    // The user agreed to install what the file name says
+                    throw new ExtensionException(ExtensionError.CorruptDownload, Path.GetFileName(package.FilePath ?? package.Asset.Name));
+                }
+
+                if (content.IsIncompatible)
+                {
+                    throw new ExtensionException(ExtensionError.NoCompatibleBuild, package.Name);
+                }
+
+                if (content.HasRuntimeSpecificFiles)
+                {
+                    throw new ExtensionException(ExtensionError.LibraryNotSupported, package.Name);
+                }
+
+                foreach (string assembly in content.Assemblies)
+                {
+                    content.Extract(assembly, Path.Combine(destinationFolder, assembly.Split('/').Last()));
+                }
+
+                ExtensionRequirements requirements = ExtensionRequirements.FromPackage(content);
+
+                // References to Cairo's own projects become dependencies too, unless the author prevents it
+                foreach (string id in requirements.NuGet.Keys.Where(id => id.StartsWith(CairoPrefix, StringComparison.OrdinalIgnoreCase) && IsIncludedWithCairo(id + ".dll")).ToList())
+                {
+                    requirements.NuGet.Remove(id);
+                }
+
+                return requirements;
+            }
         }
 
         private static void Unpack(ExtensionPackage package, string packagePath, string destinationFolder)
@@ -505,17 +551,18 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 return plan;
             }
 
-            var resolver = new LibraryResolver(_nuGetSource, _runtime.Framework, manifest.Libraries, Path.Combine(workFolder, "Packages"));
-
-            foreach (ResolvedLibrary library in await resolver.ResolveAsync(manifest.Extensions, cancellationToken).ConfigureAwait(false))
+            using (var resolver = new LibraryResolver(_nuGetSource, _runtime.Framework, manifest.Libraries, Path.Combine(workFolder, "Packages")))
             {
-                plan.Libraries.Add(library.Installed ?? new InstalledLibrary
+                foreach (ResolvedLibrary library in await resolver.ResolveAsync(manifest.Extensions, cancellationToken).ConfigureAwait(false))
                 {
-                    Id = library.Id,
-                    Version = library.Version.ToNormalizedString(),
-                    Files = ExtractLibrary(library, workFolder, plan.NewFiles),
-                    Dependencies = library.Dependencies.ToDictionary(d => d.Id, d => d.Range.ToNormalizedString())
-                });
+                    plan.Libraries.Add(library.Installed ?? new InstalledLibrary
+                    {
+                        Id = library.Id,
+                        Version = library.Version.ToNormalizedString(),
+                        Files = ExtractLibrary(library, workFolder, plan.NewFiles),
+                        Dependencies = library.Dependencies.ToDictionary(d => d.Id, d => d.Range.ToNormalizedString())
+                    });
+                }
             }
 
             return plan;
@@ -609,6 +656,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 {
                     Name = package.Name,
                     Version = package.Version,
+                    PackageVersion = package.PackageVersion,
                     Owner = package.Repository?.Owner,
                     Repo = package.Repository?.Name,
                     Files = files,
@@ -725,7 +773,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private static IReadOnlyList<string> GetRequirementNames(ExtensionManifest manifest, InstalledExtension extension)
         {
-            return extension.GetRequiredExtensions().Select(d => d.Name ?? d.Repository.ToString())
+            return extension.GetRequiredExtensions().Select(d => d.Name)
                 .Concat(extension.GetRequiredPackages().Select(p =>
                     $"{p.Id} {manifest.Libraries.FirstOrDefault(l => string.Equals(l.Id, p.Id, StringComparison.OrdinalIgnoreCase))?.Version}".Trim()))
                 .ToList();

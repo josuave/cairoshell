@@ -13,6 +13,10 @@ namespace CairoDesktop.ExtensionManager.Packaging
         private static readonly Regex FileNamePattern = new Regex(
             @"^(?<name>.+?)(-(?<framework>net\d[\d.]*(-windows[\d.]*)?))?\.(zip|dll)$", RegexOptions.IgnoreCase);
 
+        // Name.1.2.0.nupkg, as created by dotnet pack. The package includes the builds for all target frameworks.
+        private static readonly Regex NuGetFileNamePattern = new Regex(
+            @"^(?<name>.+?)\.(?<version>\d+(\.\d+){1,3}(-[\w.-]+)?)\.nupkg$", RegexOptions.IgnoreCase);
+
         /// <summary>
         /// Name of the extension, which is also the name of its main assembly
         /// </summary>
@@ -24,6 +28,13 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// Release tag, or null for a local file
         /// </summary>
         public string Version { get; private set; }
+
+        /// <summary>
+        /// Version in the NuGet package, or null for other types of files
+        /// </summary>
+        public string PackageVersion { get; private set; }
+
+        public bool IsNuGetPackage => PackageVersion != null;
 
         /// <summary>
         /// Repository that the package was released in, or null for a local file
@@ -39,7 +50,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private ExtensionPackage() { }
 
-        /// <returns>The package, or null if the file is not a .zip or .dll</returns>
+        /// <returns>The package, or null if the file is not a .nupkg, .zip, or .dll</returns>
         public static ExtensionPackage FromFile(string path)
         {
             ExtensionPackage package = FromFileName(Path.GetFileName(path));
@@ -53,7 +64,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         }
 
         /// <returns>
-        /// The package, or null if the asset is not a .dll or a .zip that is named for a target framework.
+        /// The package, or null if the asset is not a .nupkg, a .dll, or a .zip that is named for a target framework.
         /// Other .zip files in a release are unlikely to be extensions.
         /// </returns>
         public static ExtensionPackage FromAsset(ReleaseAsset asset, string version, RepositoryReference repository)
@@ -73,6 +84,13 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private static ExtensionPackage FromFileName(string fileName)
         {
+            Match nuGetMatch = NuGetFileNamePattern.Match(fileName ?? "");
+
+            if (nuGetMatch.Success)
+            {
+                return new ExtensionPackage { Name = nuGetMatch.Groups["name"].Value, PackageVersion = nuGetMatch.Groups["version"].Value };
+            }
+
             Match match = FileNamePattern.Match(fileName ?? "");
 
             if (!match.Success)

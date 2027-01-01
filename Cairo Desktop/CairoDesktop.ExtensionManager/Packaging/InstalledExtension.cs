@@ -15,6 +15,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public string Version { get; set; }
 
         /// <summary>
+        /// Version in the NuGet package, or null if the extension was installed from a .zip or .dll
+        /// </summary>
+        public string PackageVersion { get; set; }
+
+        /// <summary>
         /// Owner of the GitHub repository, or null if the extension was installed from a file
         /// </summary>
         public string Owner { get; set; }

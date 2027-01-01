@@ -27,9 +27,14 @@ namespace CairoDesktop.ExtensionManager.Packaging
             CreateAssemblyFinder());
 
         /// <summary>
-        /// The same target in the form that is used to choose files from NuGet packages
+        /// The same target in the form that is used to choose files from the NuGet packages of libraries
         /// </summary>
         public NuGetFramework Framework => NuGetFramework.Parse(_isFramework ? "net48" : $"net{_major}.0-windows7.0");
+
+        /// <summary>
+        /// Like <see cref="Framework"/>, but for extensions. As for other types of files, these may be built for any version of Windows.
+        /// </summary>
+        public NuGetFramework ExtensionFramework => _isFramework ? Framework : NuGetFramework.Parse($"net{_major}.0-windows99.0");
 
         /// <param name="findAssembly">Gets the path to an assembly that is part of .NET, or null if there is none with the file name</param>
         public RuntimeTarget(bool isFramework, int major, Func<string, string> findAssembly = null)

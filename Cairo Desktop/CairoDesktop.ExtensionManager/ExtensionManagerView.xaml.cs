@@ -430,7 +430,7 @@ namespace CairoDesktop.ExtensionManager
         {
             var dialog = new OpenFileDialog
             {
-                Filter = $"{DisplayString.sExtensionManager_FileType} (*.zip;*.dll)|*.zip;*.dll"
+                Filter = $"{DisplayString.sExtensionManager_FileType} (*.nupkg;*.zip;*.dll)|*.nupkg;*.zip;*.dll"
             };
 
             if (dialog.ShowDialog(_window) == true)

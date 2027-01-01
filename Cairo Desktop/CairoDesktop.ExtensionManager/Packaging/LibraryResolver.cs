@@ -13,13 +13,14 @@ namespace CairoDesktop.ExtensionManager.Packaging
     /// Chooses one version of each NuGet package that suits everything that needs it, since all extensions share a folder.
     /// Like NuGet, this prefers the lowest suitable version, except that a version which is already installed is kept if possible.
     /// </summary>
-    internal class LibraryResolver
+    internal sealed class LibraryResolver : IDisposable
     {
         private const int MaxAttempts = 50;
 
         private readonly INuGetSource _source;
         private readonly NuGetFramework _framework;
         private readonly string _downloadFolder;
+        private readonly List<NuGetPackage> _openPackages = new List<NuGetPackage>();
         private readonly Dictionary<string, InstalledLibrary> _installed;
         private readonly Dictionary<string, IReadOnlyList<NuGetVersion>> _versions = new Dictionary<string, IReadOnlyList<NuGetVersion>>(StringComparer.OrdinalIgnoreCase);
 
@@ -144,8 +145,15 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 await _source.DownloadAsync(id, version, path, cancellationToken).ConfigureAwait(false);
             }
 
-            return new ResolvedLibrary(id, version, new LibraryPackage(path, _framework));
+            var package = new NuGetPackage(path, _framework);
+            _openPackages.Add(package);
+            return new ResolvedLibrary(id, version, package);
         }
+
+        /// <summary>
+        /// Closes the packages that were downloaded. Extract their files first.
+        /// </summary>
+        public void Dispose() => _openPackages.ForEach(p => p.Dispose());
 
         private class Request
         {
@@ -177,7 +185,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// <summary>
         /// The downloaded package, or null if this version is already installed
         /// </summary>
-        public LibraryPackage Package { get; }
+        public NuGetPackage Package { get; }
 
         public ResolvedLibrary(InstalledLibrary installed)
         {
@@ -187,7 +195,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
             Installed = installed;
         }
 
-        public ResolvedLibrary(string id, NuGetVersion version, LibraryPackage package)
+        public ResolvedLibrary(string id, NuGetVersion version, NuGetPackage package)
         {
             Id = id;
             Version = version;
