@@ -431,7 +431,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 string conflict = files.FirstOrDefault(f => manifest.FindOwner(f) is InstalledExtension owner && owner != previous);
                 if (conflict != null)
                 {
-                    throw new ExtensionException(ExtensionError.FileConflict, conflict);
+                    throw new ExtensionException(ExtensionError.IncludedWithExtension, conflict, manifest.FindOwner(conflict).Name);
                 }
 
                 string folder = GetFolder(previous != null && IsDisabled(previous));

@@ -205,10 +205,19 @@ namespace CairoDesktop.ExtensionManager.Tests
             _source.AddRelease("owner/other", "v1", ("Other-net6.0-windows.zip", Zip(("Other.dll", ""), ("Helper.dll", "2"))));
             ExtensionPackage other = Assert.Single(await _installer.FindPackagesAsync("owner/other"));
 
-            await AssertError(ExtensionError.FileConflict, () => InstallPackage(other));
+            ExtensionException e = await Assert.ThrowsAsync<ExtensionException>(() => InstallPackage(other));
 
+            Assert.Equal((ExtensionError.IncludedWithExtension, "Helper.dll", "Example"), (e.Error, e.Subject, e.Extension));
             Assert.Equal(new[] { "Example.dll", "Helper.dll" }, InstalledFiles());
             Assert.Equal("1", Read("Helper.dll"));
+        }
+
+        [Fact]
+        public async Task RejectsPackageWithTheSameFileTwice()
+        {
+            await AssertError(ExtensionError.FileConflict, () => Install("v1", ("Example.dll", ""), ("x64/Helper.dll", ""), ("x86/Helper.dll", "")));
+
+            Assert.Empty(InstalledFiles());
         }
 
         [Fact]

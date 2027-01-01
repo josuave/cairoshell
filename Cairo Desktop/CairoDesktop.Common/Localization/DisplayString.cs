@@ -864,6 +864,7 @@ namespace CairoDesktop.Common.Localization
         public static string sExtensionManager_ErrorIncludedWithCairo => getString();
 
         public static string sExtensionManager_ErrorFileConflict => getString();
+        public static string sExtensionManager_ErrorIncludedWithExtension => getString();
         public static string sExtensionManager_ErrorAddedManually => getString();
 
         public static string sExtensionManager_ErrorRateLimited => getString();
