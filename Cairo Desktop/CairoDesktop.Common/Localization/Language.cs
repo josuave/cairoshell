@@ -317,7 +317,7 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_ToggleSearch", "Toggle Search" },
             { "sExtensionManager", "Extensions" },
             { "sExtensionManager_UpdatesAvailable", "Extensions (updates available)" },
-            { "sExtensionManager_InstallLabel", "To install an extension, enter its GitHub repository (owner/name) or browse for a .cairoext, .zip, or .dll file." },
+            { "sExtensionManager_InstallLabel", "To install an extension, enter its GitHub repository (owner/name) or browse for a .cairopkg, .zip, or .dll file." },
             { "sExtensionManager_Install", "Install" },
             { "sExtensionManager_Update", "Update to {0}" },
             { "sExtensionManager_Remove", "Remove" },

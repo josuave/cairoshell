@@ -16,9 +16,9 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// <summary>
         /// File type of extensions that are NuGet packages. It tells them apart from libraries, and could be associated with Cairo.
         /// </summary>
-        public const string NuGetFileType = ".cairoext";
+        public const string NuGetFileType = ".cairopkg";
 
-        // Name.1.2.0.cairoext. Named like other NuGet packages, and includes the builds for all target frameworks.
+        // Name.1.2.0.cairopkg. Named like other NuGet packages, and includes the builds for all target frameworks.
         private static readonly Regex NuGetFileNamePattern = new Regex(
             @"^(?<name>.+?)\.(?<version>\d+(\.\d+){1,3}(-[\w.-]+)?)" + Regex.Escape(NuGetFileType) + "$", RegexOptions.IgnoreCase);
 
@@ -55,7 +55,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private ExtensionPackage() { }
 
-        /// <returns>The package, or null if the file is not a .cairoext, .zip, or .dll</returns>
+        /// <returns>The package, or null if the file is not a .cairopkg, .zip, or .dll</returns>
         public static ExtensionPackage FromFile(string path)
         {
             ExtensionPackage package = FromFileName(Path.GetFileName(path));
@@ -69,7 +69,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         }
 
         /// <returns>
-        /// The package, or null if the asset is not a .cairoext, a .dll, or a .zip that is named for a target framework.
+        /// The package, or null if the asset is not a .cairopkg, a .dll, or a .zip that is named for a target framework.
         /// Other .zip files in a release are unlikely to be extensions.
         /// </returns>
         public static ExtensionPackage FromAsset(ReleaseAsset asset, string version, RepositoryReference repository)
