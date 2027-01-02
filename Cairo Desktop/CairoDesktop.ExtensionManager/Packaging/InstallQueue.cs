@@ -59,6 +59,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
                 }
 
                 StateChanged?.Invoke(this, operation);
+
+                if (operation.State == InstallState.Installed)
+                {
+                    ResumeDependents(package);
+                }
             };
             _operations.Add(operation);
 
@@ -71,6 +76,18 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public Task ResumeAsync(InstallOperation operation)
         {
             return operation.CanResume ? operation.RunAsync() : Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Continues operations that failed because they need an extension that is now installed
+        /// </summary>
+        private void ResumeDependents(ExtensionPackage installed)
+        {
+            foreach (InstallOperation operation in _operations.Where(o => o.State == InstallState.Failed &&
+                o.Error is ExtensionException e && e.Dependency?.IsSatisfiedBy(installed) == true).ToList())
+            {
+                _ = ResumeAsync(operation);
+            }
         }
 
         public void Dismiss(InstallOperation operation)

@@ -82,6 +82,10 @@ namespace CairoDesktop.ExtensionManager
             }
         }
 
+        public bool HasRequirements => Info.Requirements.Count > 0;
+
+        public string Requirements => string.Format(DisplayString.sExtensionManager_Requires, string.Join(", ", Info.Requirements));
+
         public string Status
         {
             get

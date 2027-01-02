@@ -15,7 +15,15 @@ namespace CairoDesktop.ExtensionManager.Packaging
         AddedManually,
         RateLimited,
         NetworkFailure,
-        CorruptDownload
+        CorruptDownload,
+        InvalidRequirements,
+        MissingExtension,
+        NeededByExtension,
+        LibraryNotFound,
+        LibraryConflict,
+        LibraryNotSupported,
+        LibraryOlderInCairo,
+        NuGetFailure
     }
 
     /// <summary>
@@ -35,6 +43,17 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// The other extension that is involved, if any
         /// </summary>
         public string Extension { get; }
+
+        /// <summary>
+        /// The extension that has to be installed first, if that is the problem
+        /// </summary>
+        public ExtensionDependency Dependency { get; }
+
+        public ExtensionException(ExtensionDependency missing, string extension)
+            : this(ExtensionError.MissingExtension, missing.ToString(), extension)
+        {
+            Dependency = missing;
+        }
 
         public ExtensionException(ExtensionError error, string subject = null, Exception innerException = null)
             : base($"{error}: {subject ?? innerException?.Message}", innerException)

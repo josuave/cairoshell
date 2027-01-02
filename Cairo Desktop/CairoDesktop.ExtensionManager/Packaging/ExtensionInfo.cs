@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace CairoDesktop.ExtensionManager.Packaging
 {
     public enum ExtensionState
@@ -70,6 +72,11 @@ namespace CairoDesktop.ExtensionManager.Packaging
         public ExtensionOrigin Origin { get; set; }
 
         public ExtensionState State { get; set; }
+
+        /// <summary>
+        /// Names of the other extensions and NuGet packages that the extension needs
+        /// </summary>
+        public IReadOnlyList<string> Requirements { get; set; } = new string[0];
 
         public bool IsEnabled => State != ExtensionState.Disabled && State != ExtensionState.PendingDisable && State != ExtensionState.PendingRemoval;
 

@@ -30,7 +30,7 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             _paths = new ExtensionPaths(Path.Combine(_root, "Cairo"), Path.Combine(_root, "Data"));
             Directory.CreateDirectory(_paths.ExtensionsFolder);
-            _installer = new ExtensionInstaller(_paths, new GitHubReleaseSource(_server), new RuntimeTarget(false, 6), () => new string[0]);
+            _installer = new ExtensionInstaller(_paths, new GitHubReleaseSource(_server), new NuGetSource(_server), new RuntimeTarget(false, 6), () => new string[0]);
             _queue = new InstallQueue(_installer);
         }
 

@@ -76,6 +76,7 @@ namespace CairoDesktop
                     services.AddSingleton<IThemeService, CairoApplicationThemeService>();
 
                     services.AddSingleton<IReleaseSource, GitHubReleaseSource>();
+                    services.AddSingleton<INuGetSource, NuGetSource>();
                     services.AddSingleton<ExtensionInstaller>();
                     services.AddSingleton<InstallQueue>();
                     services.AddSingleton<Func<ExtensionManagerView>>(provider => () => ActivatorUtilities.CreateInstance<ExtensionManagerView>(provider));

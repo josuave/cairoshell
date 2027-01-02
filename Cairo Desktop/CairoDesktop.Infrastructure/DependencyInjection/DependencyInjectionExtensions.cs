@@ -33,6 +33,10 @@ namespace CairoDesktop.Infrastructure.DependencyInjection
 
         public static IServiceCollection AddDependencyLoadingServices(this IServiceCollection services, IConfiguration configuration, string[] paths, string pattern = null)
         {
+#if NETFRAMEWORK
+            NewerLibraryResolver.Start(paths);
+
+#endif
             foreach (string path in paths)
             {
                 services.AddDependencyLoadingServices(configuration, path, pattern);
