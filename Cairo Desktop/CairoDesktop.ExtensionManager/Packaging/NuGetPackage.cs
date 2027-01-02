@@ -11,7 +11,7 @@ using System.Linq;
 namespace CairoDesktop.ExtensionManager.Packaging
 {
     /// <summary>
-    /// A NuGet package (.nupkg) of an extension or a library, as seen by one target framework
+    /// A NuGet package of an extension (.cairoext) or a library (.nupkg), as seen by one target framework
     /// </summary>
     internal sealed class NuGetPackage : IDisposable
     {

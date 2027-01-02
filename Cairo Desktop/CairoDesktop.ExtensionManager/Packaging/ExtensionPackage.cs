@@ -13,9 +13,14 @@ namespace CairoDesktop.ExtensionManager.Packaging
         private static readonly Regex FileNamePattern = new Regex(
             @"^(?<name>.+?)(-(?<framework>net\d[\d.]*(-windows[\d.]*)?))?\.(zip|dll)$", RegexOptions.IgnoreCase);
 
-        // Name.1.2.0.nupkg, as created by dotnet pack. The package includes the builds for all target frameworks.
+        /// <summary>
+        /// File type of extensions that are NuGet packages. It tells them apart from libraries, and could be associated with Cairo.
+        /// </summary>
+        public const string NuGetFileType = ".cairoext";
+
+        // Name.1.2.0.cairoext. Named like other NuGet packages, and includes the builds for all target frameworks.
         private static readonly Regex NuGetFileNamePattern = new Regex(
-            @"^(?<name>.+?)\.(?<version>\d+(\.\d+){1,3}(-[\w.-]+)?)\.nupkg$", RegexOptions.IgnoreCase);
+            @"^(?<name>.+?)\.(?<version>\d+(\.\d+){1,3}(-[\w.-]+)?)" + Regex.Escape(NuGetFileType) + "$", RegexOptions.IgnoreCase);
 
         /// <summary>
         /// Name of the extension, which is also the name of its main assembly
@@ -50,7 +55,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
 
         private ExtensionPackage() { }
 
-        /// <returns>The package, or null if the file is not a .nupkg, .zip, or .dll</returns>
+        /// <returns>The package, or null if the file is not a .cairoext, .zip, or .dll</returns>
         public static ExtensionPackage FromFile(string path)
         {
             ExtensionPackage package = FromFileName(Path.GetFileName(path));
@@ -64,7 +69,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         }
 
         /// <returns>
-        /// The package, or null if the asset is not a .nupkg, a .dll, or a .zip that is named for a target framework.
+        /// The package, or null if the asset is not a .cairoext, a .dll, or a .zip that is named for a target framework.
         /// Other .zip files in a release are unlikely to be extensions.
         /// </returns>
         public static ExtensionPackage FromAsset(ReleaseAsset asset, string version, RepositoryReference repository)

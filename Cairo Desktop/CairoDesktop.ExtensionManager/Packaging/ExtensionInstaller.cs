@@ -147,7 +147,7 @@ namespace CairoDesktop.ExtensionManager.Packaging
         /// <summary>
         /// Finds the extensions offered by a source, choosing the best build of each for this version of Cairo
         /// </summary>
-        /// <param name="source">GitHub repository, or path to a .nupkg, .zip, or .dll file</param>
+        /// <param name="source">GitHub repository, or path to a .cairoext, .zip, or .dll file</param>
         /// <exception cref="ExtensionException">Nothing can be installed from the source</exception>
         public async Task<IReadOnlyList<ExtensionPackage>> FindPackagesAsync(string source, CancellationToken cancellationToken = default)
         {

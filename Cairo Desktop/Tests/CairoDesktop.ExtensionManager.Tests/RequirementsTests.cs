@@ -233,7 +233,7 @@ namespace CairoDesktop.ExtensionManager.Tests
         {
             Release("A", "1.2.0-beta.1", Nothing);
             _releases.AddAsset("owner/A", "A-net6.0-windows.zip");
-            _releases.AddAsset("owner/A", "A.1.2.0-beta.1.snupkg");
+            _releases.AddAsset("owner/A", "Library.1.0.0.nupkg");
 
             ExtensionPackage package = Assert.Single(await _installer.FindPackagesAsync("owner/A"));
 
@@ -326,7 +326,7 @@ namespace CairoDesktop.ExtensionManager.Tests
 
         private ExtensionPackage Release(string name, string version, byte[] content)
         {
-            var asset = new ReleaseAsset { Name = $"{name}.{version}.nupkg" };
+            var asset = new ReleaseAsset { Name = $"{name}.{version}{ExtensionPackage.NuGetFileType}" };
             _releases.Add($"owner/{name}", "v" + version, asset, content);
             return ExtensionPackage.FromAsset(asset, "v" + version, new RepositoryReference("owner", name));
         }
